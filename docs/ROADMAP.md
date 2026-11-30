@@ -34,10 +34,10 @@
       - [PR G - `feat/83-hybrid-mode`](#pr-g---feat83-hybrid-mode)
       - [Exit criteria for v2.8.189](#exit-criteria-for-v28189)
     - [🔍 Release v2.8.190 - Inspector targeting, UX features, tooling](#-release-v28190---inspector-targeting-ux-features-tooling)
-      - [PR H - `fix/96-91-inspector-targeting`](#pr-h---fix96-91-inspector-targeting)
+      - [PR H — `fix/96-91-132-inspector-targeting-and-resolution`](#pr-h--fix96-91-132-inspector-targeting-and-resolution)
       - [PR I - `feat/92-cancel-hotkey`](#pr-i---feat92-cancel-hotkey)
       - [PR J - `feat/94-toast-position`, `chore/111-conflict-markers`, `fix/30-32-overlay-geometry`, `feat/37-context-menu`](#pr-j---feat94-toast-position-chore111-conflict-markers-fix30-32-overlay-geometry-feat37-context-menu)
-      - [PR K - `fix/115-background-image-detection`](#pr-k---fix115-background-image-detection)
+      - [PR K — `fix/115-133-x-twitter-image-detection`](#pr-k--fix115-133-x-twitter-image-detection)
       - [PR L - `refactor/117-122-bulk-orchestration`](#pr-l---refactor117-122-bulk-orchestration)
       - [Exit criteria for v2.8.190](#exit-criteria-for-v28190)
     - [🧩 Release v2.8.191 - Candidate: Web-linked fallback/orchestration \& Bulk resiliency](#-release-v28191---candidate-web-linked-fallbackorchestration--bulk-resiliency)
@@ -96,7 +96,7 @@ npm test
 | **v2.8.187** | PR #110 (existing) | Pending release batch | #73, #74, #77, #78, #120 |
 | **v2.8.188** | PR A, PR B, PR C | Config & settings hotfixes | #99, #100, #101, #118 |
 | **v2.8.189** | PR D, PR E, PR F, PR G | Web-linked Gallery epic | #102–#109, #112–#114, #116, #121, discussions #76, #83, #90|
-| **v2.8.190** | PR H, PR I, PR J, PR K, PR L | Inspector targeting, UX features, tooling | #30–#32, #37, #91, #94, #96, #111, #115, #117, #122, discussion #92 |
+| **v2.8.190**|PR H, PR I, PR J, PR K, PR L|Inspector targeting, UX features, tooling|#30–#32, #37, #91, #94, #96, #111, #115, #117, #122, #132, #133, discussion #92|
 | **v2.8.191** | PR M, PR N, PR O (candidates) | Web-linked fallback/orchestration & Bulk resiliency | #125, #124, discussion #123 (pending approval) |
 | **v2.8.192**|PR P, PR Q, PR R|Download tracking & feedback enhancements|#126, #127, #128|
 | **v2.8.193**|PR S, PR T, PR U|Web-linked heuristics & One-click UX enhancements|#129, #130, #131|
@@ -117,11 +117,12 @@ graph TD
     PRD --> PRE["PR E - #102-109, #121<br/>utils.js cleanup"]
     PRE --> PRF["PR F - discussion #76<br/>linear grouping O(n)"]
     PRF --> PRG["PR G - discussion #83<br/>hybrid mode"]
-    PRD --> PRH["PR H - #96 #91<br/>inspector targeting"]
+    PRD --> PRH["PR H - #96 #91 #132<br/>inspector targeting + resolution filtering"]
     PRG --> PRI["PR I - discussion #92<br/>cancel hotkey"]
     PRH --> PRJ["PR J - #94 #111 #30-32 #37<br/>UX features + tooling"]
-    PRH --> PRK["PR K - #115<br/>background-image detection"]
+    PRH --> PRK["PR K - #115 #133<br/>background-image detection + URL suffix parsing"]
     PRJ --> PRL["PR L - #117 #122<br/>Bulk module + orchestration refactor"]
+    PRK --> PRL
     
     %% Web-linked track (continúa desde el epic de Web-linked)
     PRG --> PRM["PR M - #125<br/>Web-linked Visual fallback fix"]
@@ -392,19 +393,23 @@ renamed in PR E.
 
 ### 🔍 Release v2.8.190 - Inspector targeting, UX features, tooling
 
-#### PR H - `fix/96-91-inspector-targeting`
+#### PR H — `fix/96-91-132-inspector-targeting-and-resolution`
 
 **Closes:** [#96](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/96),
-[#91](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/91)
+[#91](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/91),
+[#132](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/132)
 **Triage only (no fix):** [#95](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/95),
 [#97](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/97)
 
-**Why:** #96 is a **confirmed regression** of the #77 fix - the spatial fallback
+**Why:** #96 is a confirmed regression of the #77 fix — the spatial fallback
 mounts overlays over thumbnails occluded by a site lightbox (ArtStation). Regressions
 always jump the queue. The proposed fix (occlusion check via `elementFromPoint`) is
 small and scoped. #91 shares the targeting phase: the One-click scoring must verify
 visibility (`getBoundingClientRect`, carousel active-slide class) before anchoring.
-Same file family (`injectSaveIcon.js`), same fix family - different flow from PR D.
+#132 addresses Image Inspector failing to filter low-resolution placeholders and
+selecting ads instead of product images. All three issues share the same file family
+(`injectSaveIcon.js`, `imageInspector.js`) and target the same detection/targeting phase.
+Same fix family — different flow from PR D.
 
 #95 (lazy-loaded + CDN-parameterized thumbnails) and #97 (Behance) receive only
 documented triage (hypotheses H1–H4 for #97) in this PR, respecting one-confirmed-
@@ -436,20 +441,28 @@ Four small items, one release:
   consolidate the three duplicate entry-point discussions (#36, #70, #81) into #36
   before coding; #37 carries `needs: design`.
 
-#### PR K - `fix/115-background-image-detection`
+#### PR K — `fix/115-133-x-twitter-image-detection`
 
-**Closes:** [#115](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/115)
+**Closes:** [#115](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/115),
+[#133](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/133)
 
 **Why:** X (Twitter) renders tweet images using CSS `background-image` on `<div>`
 elements instead of standard `<img>` tags. The current `injectSaveIcon.js` candidate
 detection loop only searches for `<img>`, `<picture>`, and `<source>` DOM elements.
 As a result, the One-click icon fails to inject on tweet pages opened by Web-linked
 Galleries, showing the error toast "MID: No valid images found on this page."
+#133 addresses a related defect: One-click Download fails on Twitter/X image URLs
+with size suffixes (e.g., `.jpg:large`) because URL validation rejects them as invalid
+formats. Both issues represent the same defect class (X/Twitter extraction failure).
 
-**Scope:** Expand the candidate detection loop in `injectSaveIcon.js` to parse
+**Scope:** 
+
+1. Expand the candidate detection loop in `injectSaveIcon.js` to parse
 `element.style.backgroundImage` and `getComputedStyle(element).backgroundImage` for
 elements with `background-image` CSS. Extract URLs via regex, validate against allowed
 formats and minimum dimensions, and admit them as valid candidates.
+2. Update URL validation logic to strip or ignore known Twitter/X size suffixes
+(`:large`, `:medium`, `:small`, `:orig`) before validating file extensions.
 
 **Why not in PR H:** PR H addresses targeting/visibility defects (#96 occlusion, #91
 carousel active-slide). Issue #115 is a candidate *detection* defect - the icon never
@@ -525,9 +538,10 @@ risk of changing existing behavior.
 #### Exit criteria for v2.8.190
 
 - PR H–L merged into `dev`, promoted `dev → main`, tagged `v2.8.190`.
-- `CHANGELOG.md` updated; `docs/hotkeys/hotkeys.md` updated for the cancel hotkey.
+`CHANGELOG.md` updated; `docs/hotkeys/hotkeys.md` updated for the cancel hotkey.
 - Discussion #92 closed as implemented.
 - Discussions #36/#70/#81 consolidated and closed.
+- QA validation: Image Inspector correctly filters low-resolution placeholders (#132), One-click Download successfully extracts images from X/Twitter URLs with size suffixes (#133).
 
 ---
 
@@ -822,4 +836,5 @@ No code release required. Scheduled after v2.8.188 lands.
 | 2026-11-19|Added Issue #126 ([Refactor] Unify badge counter across all flows to track actual completed downloads) to v2.8.192 as PR P. Originates from QA of PR #110, Category 3: Portfolios. Prerequisite for PR Q and PR R.|
 | 2026-11-19|Added Issue #127 ([Feature] Web-linked auto-save sequential mode) to v2.8.192 as PR Q. Extends Web-linked Gallery flow with opt-in auto-save. Depends on PR P (#126).|
 | 2026-11-19|Added Issue #128 ([Feature] Detailed download summary toast) to v2.8.192 as PR R. Transversal UX improvement for all download flows. Depends on PR P (#126).|
+| 2026-11-30|Added Issue #132 ([Bug] Image Inspector fails to filter low-resolution placeholders) to v2.8.190 PR H. Discovered during QA of PR #110, Category 6: E-commerce. Added Issue #133 ([Bug] One-click Download fails on Twitter/X URLs with size suffixes) to v2.8.190 PR K. Same defect class as #115 (X/Twitter extraction failure).|
 | 2026-11-25|Added Issues #129, #130, #131 to new release v2.8.193 as PRs S, T, U. All three originate from structured QA of PR #110, Category 4: Wallpapers. #129 extends Web-linked Gallery heuristic for sibling DOM patterns (Wallhaven.cc). #130 propagates prefix/suffix context from Web-linked to One-click. #131 adds user control over One-click tab auto-close.|
