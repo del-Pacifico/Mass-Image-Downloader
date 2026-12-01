@@ -30,6 +30,7 @@
     - [Core goals](#core-goals)
     - [Who it’s for](#who-its-for)
     - [Environment](#environment)
+  - [🌐 Real-World Site Compatibility (QA Validated)](#-real-world-site-compatibility-qa-validated)
   - [📚 Documentation](#-documentation)
   - [🔥 Release Highlights](#-release-highlights)
   - [✨ Features](#-features)
@@ -153,7 +154,7 @@ Mass Image Downloader is a Chromium (MV3) extension that helps you **collect and
 - Google Chrome has not been validated by the project QA process.
 - Browser-level shortcut conflicts or restrictions may require manual configuration.
 
-> Full breakdown of options is available in the **Options Page** of the extension.
+> Full breakdown of options is available in the Options Page of the extension.
 
 Includes:
 
@@ -168,7 +169,19 @@ Includes:
 - 🔢 Batch size and concurrency controls
 - 🔍 Debug log level (0–3)
 
----
+## 🌐 Real-World Site Compatibility (QA Validated)
+
+Every release goes through a structured QA process across **real-world sites** that users actually visit. The table below shows the main categories of supported sites and the specific challenges the extension handles in each one.
+
+| Category | Typical Sites | What it solves |
+|---|---|---|
+| **🛒 E-commerce** | Amazon, MercadoLibre, AliExpress, Etsy | Extracts high-res product images from carousels and zoom overlays |
+| **📱 Social Media** | Reddit, X (Twitter), Instagram, Pinterest | Handles wrapped CDN URLs, `:large`/`:orig` suffixes, and inline embeds |
+| **📸 Stock Photography** | Unsplash, Pexels, Shutterstock, Adobe Stock | Bulk download from direct-link galleries |
+| **🎨 Portfolios & Art** | Behance, Dribbble, DeviantArt, ArtStation | Detects images in complex responsive layouts (lightboxes, grids) |
+| **📚 Archives & Reference** | Wikimedia Commons, Internet Archive, Library of Congress | Resolves HTML description pages to full-resolution assets |
+
+If you use the extension on a site not listed here and run into issues, please [open an issue](https://github.com/del-Pacifico/Mass-Image-Downloader/issues) — new site patterns are added to the QA suite with every release.
 
 ## 📚 Documentation
 
