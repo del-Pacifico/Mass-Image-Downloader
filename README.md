@@ -85,8 +85,12 @@ These commands validate the extension manifest, declared paths, version alignmen
 - `Chromium-based browser`, minimum version Chromium `93` (declared in `manifest.json`).
 - Manifest version: `3`.
 - QA tested primarily on `Brave`, with additional QA coverage on `MS Edge`, `Opera`, and `Vivaldi`.
-- *Google Chrome* has `not been validated` by the project QA process.
+- *Google Chrome* has not been validated by the project's quality control process (...but it's okay if you want to test it at your own risk!)
 - Browser-level shortcut conflicts or restrictions may require manual configuration (MS Edge and Opera).
+
+> **🧪 QA Validation — Tested on real sites.**
+>
+> **Mass Image Downloader** is QA-validated across popular platforms including Amazon, MercadoLibre, Reddit, X (Twitter), Unsplash, Pexels, DeviantArt, Behance, and Wikimedia Commons. Each release is tested against live pages with real-world challenges like lazy loading, zoom overlays, wrapped CDN URLs, and responsive lightboxes. See the full [Site Compatibility list](docs/project-overview-extended.md#-real-world-site-compatibility-qa-validated) for details.
 
 ---
 
