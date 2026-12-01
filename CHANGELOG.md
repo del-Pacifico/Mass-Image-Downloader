@@ -92,6 +92,7 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 - Added `.aider.conf.yml` to establish safe, deterministic defaults for AI-assisted coding (Aider), preventing context overload and enforcing manual review of code diffs.
 - Updated `.gitignore` to exclude ephemeral Aider artifacts (`.aider*`) while explicitly tracking the `.aider.conf.yml` configuration file.
 - Added `.vscode/` to repository hygiene exclusions.
+- Added `.github/workflows/issue-triage.yml`: deterministic issue triage agent (regex-based, zero external cost) enforcing `.github/AGENT_RULES.md` rules 2.1 (missing mandatory fields), 2.2 (question redirection), and 2.3 (security escalation). Duplicate detection (2.4) is intentionally routed to `needs: human-triage` for maintainer review. Includes bot-loop guards, idempotent comment markers, and a `DRY_RUN` validation mode.
 
 ---
 
