@@ -69,6 +69,9 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 - Updated `docs/ROADMAP.md`: corrected the PR E (`refactor/102-121-utils-cleanup`) closes list to explicitly include all `utils.js` issues (#102 through #109, plus #121), ensuring GitHub auto-closes all associated technical debt items upon merge.
 - Updated `.gitignore`: Added `.continue/` directory to repository hygiene exclusions to prevent tracking of local AI-assistant tooling artifacts.
 - Updated `docs/ROADMAP.md`: removed a duplicated/cloned section in the PR E description, ensuring a clean, single source of truth for the `utils.js` cleanup scope and explicit GitHub auto-close links for issues #102–#109 and #121.
+- Added "Real-World Site Compatibility (QA Validated)" section to `docs/project-overview-extended.md`, detailing tested categories (E-commerce, Social, Stock, Portfolios, Archives).
+- Added QA validation reference to the `README.md` Requirements section.
+- Restructured `docs/philosophy.md` to include a "Core Mission" blockquote and explicit "What it Does / Doesn't Do" capability boundaries, reflecting rigorous QA findings from PR #110.
 
 ### QA
 
