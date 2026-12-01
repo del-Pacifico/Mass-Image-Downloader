@@ -124,7 +124,7 @@ jobs:
             }
 
             async function commentOnce(tag, markdown) {
-              const marker = `${MARK}:${tag}`;
+              const marker = `<!-- mid-triage-agent:${tag} -->`;
               const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number: number, per_page: 100 });
               if (comments.some(c => (c.body || '').includes(marker))) return console.log(`Comment "${tag}" already present.`);
               
