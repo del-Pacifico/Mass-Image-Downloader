@@ -62,9 +62,12 @@
                 return typeof value === "boolean";
             case "toastMinVisibleMs":
                 return Number.isFinite(value) && value >= 0 && value <= 10000;
+            // Issue #101 - Enforce strict 1-10000 range to prevent corrupted storage values
             case "minWidth":
             case "minHeight":
-                return Number.isFinite(value) && value > 0;
+                // Enforce strict 1-10000 range to prevent corrupted storage values 
+                // from breaking extraction flows across the extension.
+                return Number.isFinite(value) && value >= 1 && value <= 10000;
             case "filenameMode":
                 return typeof value === "string" && ["none", "prefix", "suffix", "both", "timestamp"].includes(value);
             case "prefix":
@@ -152,9 +155,21 @@
                 configCache.suffix = data.suffix ?? "";
                 configCache.downloadFolder = data.downloadFolder ?? "default";
                 configCache.customFolderPath = data.customFolderPath ?? "";
-                configCache.minWidth = parseInt(data.minWidth ?? 800);
-                configCache.minHeight = parseInt(data.minHeight ?? 600);
+                
+                // Issue #101 - Sanitize and validate dimensions to prevent corrupted storage propagation
+                const parsedMinWidth = parseInt(data.minWidth ?? 800, 10);
+                configCache.minWidth = (!Number.isNaN(parsedMinWidth) && parsedMinWidth >= 1 && parsedMinWidth <= 10000)
+                    ? parsedMinWidth
+                    : 800;
+                
+                // Issue #101 - Sanitize and validate dimensions to prevent corrupted storage propagation
+                const parsedMinHeight = parseInt(data.minHeight ?? 600, 10);
+                configCache.minHeight = (!Number.isNaN(parsedMinHeight) && parsedMinHeight >= 1 && parsedMinHeight <= 10000)
+                    ? parsedMinHeight
+                    : 600;
+                
                 configCacheLastHydratedAt = Date.now();
+
                 resolve(true);
             });
         });
@@ -329,18 +344,24 @@
                 logDebug(1, `🪵 Debug level changed: ${oldLevel} → ${configCache.debugLogLevel}`);
             }
 
-            // if minWidth changed, update cache and log
+            // Issue #101 - If minWidth changed, validate and update cache
             if (changes.minWidth) {
                 const oldValue = configCache.minWidth;
-                configCache.minWidth = parseInt(changes.minWidth.newValue ?? 800);
+                const nextValue = parseInt(changes.minWidth.newValue ?? 800, 10);
+                configCache.minWidth = (!Number.isNaN(nextValue) && nextValue >= 1 && nextValue <= 10000)
+                    ? nextValue
+                    : 800;
                 configCacheLastHydratedAt = Date.now();
                 logDebug(2, `🔄 Min width updated in cache: ${oldValue} → ${configCache.minWidth}`);
             }
 
-            // if minHeight changed, update cache and log
+            // Issue #101 - If minHeight changed, validate and update cache
             if (changes.minHeight) {
                 const oldValue = configCache.minHeight;
-                configCache.minHeight = parseInt(changes.minHeight.newValue ?? 600);
+                const nextValue = parseInt(changes.minHeight.newValue ?? 600, 10);
+                configCache.minHeight = (!Number.isNaN(nextValue) && nextValue >= 1 && nextValue <= 10000)
+                    ? nextValue
+                    : 600;
                 configCacheLastHydratedAt = Date.now();
                 logDebug(2, `🔄 Min height updated in cache: ${oldValue} → ${configCache.minHeight}`);
             }
