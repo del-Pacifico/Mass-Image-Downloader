@@ -96,6 +96,7 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 - Updated `.gitignore` to exclude ephemeral Aider artifacts (`.aider*`) while explicitly tracking the `.aider.conf.yml` configuration file.
 - Added `.vscode/` to repository hygiene exclusions.
 - Added `.github/workflows/issue-triage.yml`: deterministic issue triage agent (regex-based, zero external cost) enforcing `.github/AGENT_RULES.md` rules 2.1 (missing mandatory fields), 2.2 (question redirection), and 2.3 (security escalation). Duplicate detection (2.4) is intentionally routed to `needs: human-triage` for maintainer review. Includes bot-loop guards, idempotent comment markers, and a `DRY_RUN` validation mode.
+- Added `.github/workflows/pr-qa-review.yml`: non-blocking QA evidence reviewer workflow. Analyzes PR diffs to classify QA Level (A/B/C) per `.github/AGENT_RULES.md`, scans PR body and comments for required evidence (npm checks, Brave QA, logs, tables), and posts an idempotent review comment to guide contributors before maintainer review.
 
 ---
 
