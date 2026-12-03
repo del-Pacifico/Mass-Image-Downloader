@@ -67,7 +67,7 @@ jobs:
             const TRIAGE_SCOPE = /^\[(Bug|EdgeCase)\]/i;
 
             const REQUIRED = [
-              { name: 'Browser and Chromium version', head: /(browser|chromium)/i, value: /(brave|edge|opera|vivaldi|chrome|chromium)[^\n]{0,40}\d+/i },
+              { name: 'Browser and Chromium version', head: /(browser|chromium)/i, value: /(brave|edge|opera|vivaldi|chrome|chromium)[\s\S]{0,80}?\d+\.\d+/i },
               { name: 'Extension version', head: /extension\s*version/i, value: /\b\d+\.\d+\.\d+\b/ },
               { name: 'Exact steps to reproduce', head: /(steps?\s*to\s*reproduce|reproduction\s*steps|exact\s*steps)/i, value: /\S{15,}/ }
             ];
@@ -123,13 +123,35 @@ jobs:
               } catch (e) { if (e.status !== 404) throw e; }
             }
 
-            async function commentOnce(tag, markdown) {
+            async function commentUpsert(tag, markdown) {
               const marker = `<!-- mid-triage-agent:${tag} -->`;
               const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number: number, per_page: 100 });
-              if (comments.some(c => (c.body || '').includes(marker))) return console.log(`Comment "${tag}" already present.`);
-              
-              if (DRY) return console.log(`[dry-run] would comment (${tag}):\n${markdown}`);
-              await github.rest.issues.createComment({ owner, repo, issue_number: number, body: `${marker}\n${markdown}` });
+              const existing = comments.find(c => (c.body || '').includes(marker));
+              const payload = `${marker}\n${markdown}`;
+              if (existing) {
+                if (existing.body !== payload) {
+                  console.log(`Updating comment "${tag}"...`);
+                  if (DRY) return console.log(`[dry-run] would update "${tag}"`);
+                  await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body: payload });
+                } else {
+                  console.log(`Comment "${tag}" unchanged.`);
+                }
+              } else {
+                console.log(`Creating comment "${tag}"...`);
+                if (DRY) return console.log(`[dry-run] would create "${tag}"`);
+                await github.rest.issues.createComment({ owner, repo, issue_number: number, body: payload });
+              }
+            }
+            
+            async function commentDelete(tag) {
+              const marker = `<!-- mid-triage-agent:${tag} -->`;
+              const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number: number, per_page: 100 });
+              const existing = comments.find(c => (c.body || '').includes(marker));
+              if (existing) {
+                console.log(`Deleting resolved comment "${tag}"...`);
+                if (DRY) return console.log(`[dry-run] would delete "${tag}"`);
+                await github.rest.issues.deleteComment({ owner, repo, comment_id: existing.id });
+              }
             }
 
             // ---------- Decision pipeline ----------
@@ -146,30 +168,31 @@ jobs:
 
             if (SECURITY_RE.test(`${title}\n${body}`)) {
               await addLabels([L.critical, L.security]);
-              await commentOnce('security', '⚠️ **Auto-Escalation:** This report mentions potential security implications. Notifying @sergiopalmah for immediate review.\n\n> **Do not post exploit details in this public thread.**\n> Report privately via [GitHub Security Advisories](https://github.com/del-Pacifico/Mass-Image-Downloader/security/advisories/new).');
+              await commentUpsert('security', '⚠️ **Auto-Escalation:** This report mentions potential security implications. Notifying @sergiopalmah for immediate review.\n\n> **Do not post exploit details in this public thread.**\n> Report privately via [GitHub Security Advisories](https://github.com/del-Pacifico/Mass-Image-Downloader/security/advisories/new).');
               decisions.push('2.3 security');
             } else {
               if (TRIAGE_SCOPE.test(title)) {
                 const missing = missingFields(body);
                 if (missing.length) {
                   await addLabels([L.needsTriage]);
-                  await commentOnce('needs-triage', `⚠️ **Action Required:** Please complete the missing fields per our [Contributing Guide](../blob/main/CONTRIBUTING.md):\n\n${missing.map(f => `- ${f}`).join('\n')}\n\nThank you!`);
+                  await commentUpsert('needs-triage', `⚠️ **Action Required:** Please complete the missing fields per our [Contributing Guide](../blob/main/CONTRIBUTING.md):\n\n${missing.map(f => `- ${f}`).join('\n')}\n\nThank you!`);
                   decisions.push(`2.1 needs: triage (${missing.length})`);
                 } else {
                   await removeLabel('needs: triage');
+                  await commentDelete('needs-triage');
                   if (currentLabels.includes('needs: triage')) decisions.push('2.1 cleared');
                 }
               }
 
               if (!/^\[(Bug|EdgeCase|Hotfix|Investigation|Enhancement|Feature|Docs|Chore|Question|Refactor)\]/i.test(title) && QUESTION_RE.test(`${title}\n${body}`) && !/\b(steps?\s*to\s*reproduce)\b/i.test(body)) {
                 await addLabels([L.discussion]);
-                await commentOnce('redirect', 'This appears to be a question. Please use [GitHub Discussions](https://github.com/del-Pacifico/Mass-Image-Downloader/discussions), as Issues are reserved for actionable work.');
+                await commentUpsert('redirect', 'This appears to be a question. Please use [GitHub Discussions](https://github.com/del-Pacifico/Mass-Image-Downloader/discussions), as Issues are reserved for actionable work.');
                 decisions.push('2.2 redirect');
               }
 
               if (mentioned.length) {
                 await addLabels([L.human]);
-                await commentOnce('human-triage', `👤 **Human triage recommended:** This report references a critical module:\n\n${mentioned.slice(0, 6).map(f => `- \`${f}\``).join('\n')}\n\nA maintainer will review it manually.`);
+                await commentUpsert('human-triage', `👤 **Internal maintainer note:** This report references a critical module:\n\n${mentioned.slice(0, 6).map(f => `- \`${f}\``).join('\n')}\n\n**No action required from the reporter.** This label is for maintainer triage only and does not indicate missing information.`);
                 decisions.push(`2.4 human-triage`);
               }
             }
