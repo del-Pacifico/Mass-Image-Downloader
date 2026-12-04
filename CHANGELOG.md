@@ -5,6 +5,14 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **Fix issue #101:** Enforce strict 1–10000 range validation for `minWidth`/`minHeight` in shared config cache. Prevents corrupted storage values from silently breaking extraction flows.
+
+---
+
 ## [2.8.187] - 2026-09-26
 
 ### Fixed
