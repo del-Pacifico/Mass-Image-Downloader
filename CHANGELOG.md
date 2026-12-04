@@ -13,6 +13,10 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 - Amended `.github/AGENT_RULES.md` §3: introduced `Level B-Metadata` category for `manifest.json`, `VERSION`, `package.json`, `package-lock.json` (Brave QA + extension load only, no 4-browser table required). Separated governance metadata from runtime core scripts to eliminate unjustified Level C friction on sync and version-bump PRs.
 - Hardened `.github/workflows/pr-qa-review.yml`: (1) introduced Level B-Metadata classification so sync PRs (e.g., #137) and version-bump PRs correctly classify as Level B-Metadata instead of Level C; (2) robust `qaTable` regex that accepts bold Markdown (`| **Brave** |`) and checkbox lists (`- [x] Brave`), resolving false-positive "Full QA Table missing" when evidence is present in PR comments; (3) added `issue_comment: created` trigger so the agent re-evaluates when contributors add QA evidence in comments (aligns with `issue-triage.yml` trigger design).
 
+### Fixed
+
+- Enforced strict 1–10000 range validation for `minWidth` and `minHeight` in the shared `utils.js` config cache, replicating the sanitization pattern already shipped in `imageInspector.js`. Corrupted storage values (`NaN`, negatives, or out-of-range values like `999999`) no longer propagate silently into every extraction flow (Bulk, Direct Links, Visual, Web-Linked, Inspector); they now fall back to defaults (`800`/`600`). ([#101](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/101))
+
 ---
 
 ## [2.8.187] - 2026-09-26
