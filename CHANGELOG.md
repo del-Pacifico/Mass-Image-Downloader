@@ -5,6 +5,13 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 
 ---
 
+[Unreleased]
+
+Maintenance
+ Fixed triage parser to accept freeform `##` section headings alongside Issue Form `###`, and to fall back to whole-body search when a matched section is empty. Resolves false-positive `needs: triage` labels on issues created via `bug_report.yml` and later edited with freeform text (e.g., `## 🌐 Environment` with browser/version on separate lines).
+
+---
+
 ## [2.8.187] - 2026-09-26
 
 ### Fixed
