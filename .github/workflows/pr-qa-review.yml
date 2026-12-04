@@ -1,0 +1,173 @@
+name: PR QA Evidence Review
+
+# Non-blocking QA evidence reviewer (Camino B).
+# Analyzes PR diff, classifies QA Level (A/B/C), and comments with missing evidence.
+# Contract: .github/AGENT_RULES.md — Section 3.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+permissions:
+  issues: write
+  pull-requests: write
+  contents: read
+
+concurrency:
+  group: pr-qa-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Skip if the PR is from a bot (e.g., Dependabot) to avoid noise.
+    if: github.event.sender.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Analyze PR and post QA review
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const MARK = '<!-- mid-qa-agent -->';
+            const pr = context.payload.pull_request;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const number = pr.number;
+            const prBody = pr.body || '';
+
+            // 1. Get modified files
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner, repo, pull_number: number, per_page: 100
+            });
+            const fileNames = files.map(f => f.filename);
+            const fileString = fileNames.join('\n');
+
+            // 2. Classify QA Level
+            const LEVEL_A_PATTERNS = [/\.md$/, 'docs/', 'assets/', 'ico/', '.github/ISSUE_TEMPLATE/', 'CONTRIBUTING.md', 'README.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md', 'LICENSE'];
+            const LEVEL_C_FILES = [
+              'background.js', 'injectSaveIcon.js', 'bulk.js',
+              'extractWebLinkedGallery.js', 'extractVisualGallery.js',
+              'extractLinkedGallery.js', 'imageInspector.js',
+              'clipboardHotkeys.js', 'utils.js', 'popup.js',
+              'options.js', 'settingsPeek.js', 'peekOptions.js',
+              'manifest.json', 'VERSION' // Governance files treated as Level C for safety
+            ];
+
+            let level = 'A';
+            let levelReason = 'Documentation / Meta files only';
+
+            // Check for Level C first (highest priority)
+            const hasLevelC = fileNames.some(f => LEVEL_C_FILES.some(c => f.includes(c) || f === c));
+            if (hasLevelC) {
+              level = 'C';
+              levelReason = 'Modifies core runtime scripts or governance files';
+            } else {
+              // Check if ALL files are Level A
+              const allLevelA = fileNames.every(f => LEVEL_A_PATTERNS.some(p => (p instanceof RegExp ? p.test(f) : f.includes(p))));
+              if (!allLevelA) {
+                level = 'B';
+                levelReason = 'Modifies code/scripts but not critical core files';
+              }
+            }
+
+            // 3. Gather context (Body + Comments)
+            const { data: comments } = await github.rest.issues.listComments({
+              owner, repo, issue_number: number, per_page: 100
+            });
+            const commentBodies = comments.map(c => c.body || '').join('\n');
+            const fullText = `${prBody}\n${commentBodies}`.toLowerCase();
+
+            // 4. Evaluate Evidence
+            const evidence = {
+              npmCheck: /npm run check/.test(fullText),
+              npmTest: /npm test/.test(fullText),
+              brave: /brave/.test(fullText),
+              chromium: /\d+\.\d+/.test(fullText), // Simple version check
+              logs: /\[mass image downloader\]/.test(fullText),
+              qaTable: /\|(brave|edge|opera|vivaldi)\|/i.test(fullText) // Checks for markdown table rows
+            };
+
+            // 5. Define Requirements per Level
+            const requirements = {
+              A: [
+                { id: 'npmCheck', label: '`npm run check` → passed' },
+                { id: 'npmTest', label: '`npm test` → passed' }
+              ],
+              B: [
+                { id: 'npmCheck', label: '`npm run check` → passed' },
+                { id: 'npmTest', label: '`npm test` → passed' },
+                { id: 'brave', label: 'QA validated on **Brave** (Primary)' },
+                { id: 'chromium', label: 'Chromium version specified' },
+                { id: 'logs', label: 'Filtered console logs (`[Mass image downloader]`)' }
+              ],
+              C: [
+                { id: 'npmCheck', label: '`npm run check` → passed' },
+                { id: 'npmTest', label: '`npm test` → passed' },
+                { id: 'brave', label: 'QA validated on **Brave**' },
+                { id: 'chromium', label: 'Chromium version specified' },
+                { id: 'logs', label: 'Filtered console logs' },
+                { id: 'qaTable', label: '**Full QA Table** (Brave, Edge, Opera One, Vivaldi)' }
+              ]
+            };
+
+            const currentReqs = requirements[level];
+            const found = [];
+            const missing = [];
+
+            currentReqs.forEach(req => {
+              if (evidence[req.id]) found.push(req.label);
+              else missing.push(req.label);
+            });
+
+            // 6. Generate Report Markdown
+            const levelIcon = level === 'A' ? '🟢' : level === 'B' ? '🟡' : '🔴';
+            const modifiedFilesList = fileNames.slice(0, 10).map(f => `\`${f}\``).join(', ');
+
+            let report = `${MARK}\n`;
+            report += `# 🏔️ Mass Image Downloader – QA Evidence Review\n\n`;
+            report += `**Detected Level:** ${levelIcon} Level ${level} (${levelReason})\n`;
+            report += `**Trigger Files:** ${modifiedFilesList}${fileNames.length > 10 ? '...' : ''}\n\n`;
+
+            if (found.length > 0) {
+              report += `### ✅ Evidence Found\n`;
+              found.forEach(f => report += `- [x] ${f}\n`);
+              report += `\n`;
+            }
+
+            if (missing.length > 0) {
+              report += `### ❌ Evidence Missing\n`;
+              missing.forEach(m => report += `- [ ] ${m}\n`);
+              report += `\n`;
+            } else {
+              report += `### 🎉 All Required Evidence Present\n`;
+              report += `This PR meets the QA requirements for Level ${level}.\n\n`;
+            }
+
+            report += `### 🔍 Search Scope\n`;
+            report += `- PR Body: Scanned\n`;
+            report += `- PR Comments: Scanned (${comments.length} comments)\n\n`;
+
+            if (missing.length > 0) {
+              report += `### 📋 Next Steps\n`;
+              report += `Please add the missing evidence above before requesting review from \`@sergiopalmah\`.\n`;
+              report += `Reference: [AGENT_RULES.md §3](../blob/main/.github/AGENT_RULES.md#3-minimum-qa-evidence-requirements)\n`;
+            }
+
+            // 7. Idempotency: Update or Create Comment
+            const existingComment = comments.find(c => (c.body || '').includes(MARK));
+
+            if (existingComment) {
+              // If content hasn't changed, do nothing to avoid spamming notifications
+              if (existingComment.body === report) {
+                console.log('QA Review comment is up-to-date. Skipping update.');
+              } else {
+                console.log('Updating existing QA Review comment...');
+                await github.rest.issues.updateComment({
+                  owner, repo, comment_id: existingComment.id, body: report
+                });
+              }
+            } else {
+              console.log('Creating new QA Review comment...');
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: number, body: report
+              });
+            }
