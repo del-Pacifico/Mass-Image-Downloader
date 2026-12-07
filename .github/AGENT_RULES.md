@@ -117,20 +117,32 @@ All Pull Requests MUST meet the QA evidence threshold corresponding to their sco
 - [x] QA validated on **Brave** (Primary) with Chromium version specified.
 - [x] Filtered console logs (`[Mass image downloader]`) for the affected scenario.
 
-### 🔴 Level C: Core Flows / Critical Files
-
-**Applies to:** `background.js`, `manifest.json` (if exception granted), `scripts/injectSaveIcon.js`, `scripts/bulk.js`, `scripts/imageInspector.js`, or any change affecting download/gallery/hotkey flows.
+### 🔴 Level C: Core Flows / Runtime Scripts
+**Applies to:** `background.js`, `scripts/injectSaveIcon.js`, `scripts/bulk.js`, `scripts/imageInspector.js`, `scripts/extractWebLinkedGallery.js`, `scripts/extractVisualGallery.js`, `scripts/extractLinkedGallery.js`, `scripts/clipboardHotkeys.js`, `scripts/utils.js`, `scripts/popup.js`, `scripts/options.js`, `scripts/settingsPeek.js`, `scripts/peekOptions.js`, or any change affecting download/gallery/hotkey flows.
 
 **Note:** Changes to `scripts/injectSaveIcon.js` are **ALWAYS** Level C, regardless of scope.
 
 **Required Evidence:**
-
 - [x] `npm run check` → passed
 - [x] `npm test` → passed
 - [x] **Full QA Table** with all 4 browsers (Brave, Microsoft Edge, Opera One, Vivaldi) + Chromium versions.
 - [x] Filtered console logs (`[Mass image downloader]`) for each critical scenario.
 - [x] Screenshots (if visual changes are present).
 - [ ] *Recommended:* AI Assistance Disclosure in the PR description.
+
+### 🟡 Level B-Metadata: Configuration / Version / Package
+**Applies to:** `manifest.json`, `VERSION`, `package.json`, `package-lock.json` when modified **without** concurrent changes to runtime scripts.
+
+**Required Evidence:**
+- [x] `npm run check` → passed
+- [x] `npm test` → passed
+- [x] QA validated on **Brave** (Primary) with Chromium version specified.
+- [x] Extension loads without runtime errors in Service Worker console.
+- [ ] Filtered console logs: **NOT REQUIRED** (metadata-only change).
+- [ ] Full QA Table: **NOT REQUIRED** (metadata-only change).
+- [ ] *Recommended:* AI Assistance Disclosure in the PR description.
+
+**Note:** If a PR touches **both** a Level B-Metadata file **and** a Level C runtime script, the PR escalates to **Level C** in full.
 
 ### 🚫 Cross-Cutting Rule: Automatic Blocking
 

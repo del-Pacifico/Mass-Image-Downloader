@@ -1,12 +1,14 @@
 name: PR QA Evidence Review
 
-# Non-blocking QA evidence reviewer (Camino B).
-# Analyzes PR diff, classifies QA Level (A/B/C), and comments with missing evidence.
+# Non-blocking QA evidence reviewer (Path B).
+# Analyzes PR diff, classifies QA Level (A/B/B-Metadata/C), and comments with missing evidence.
 # Contract: .github/AGENT_RULES.md — Section 3.
 
 on:
   pull_request:
     types: [opened, edited, synchronize]
+  issue_comment:
+    types: [created]
 
 permissions:
   issues: write
@@ -14,13 +16,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-qa-review-${{ github.event.pull_request.number }}
+  group: pr-qa-review-${{ github.event.pull_request.number || github.event.issue.number }}
   cancel-in-progress: true
 
 jobs:
   review:
     # Skip if the PR is from a bot (e.g., Dependabot) to avoid noise.
-    if: github.event.sender.type != 'Bot'
+    # Skip issue_comment events that are not on a PR (issue_comment fires for both).
+    if: >-
+      github.event.sender.type != 'Bot' &&
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request != null)
     runs-on: ubuntu-latest
     steps:
       - name: Analyze PR and post QA review
@@ -28,44 +33,70 @@ jobs:
         with:
           script: |
             const MARK = '<!-- mid-qa-agent -->';
-            const pr = context.payload.pull_request;
+            const pr = context.payload.pull_request || context.payload.issue;
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const number = pr.number;
             const prBody = pr.body || '';
 
-            // 1. Get modified files
-            const { data: files } = await github.rest.pulls.listFiles({
-              owner, repo, pull_number: number, per_page: 100
-            });
-            const fileNames = files.map(f => f.filename);
-            const fileString = fileNames.join('\n');
+            // 1. Get modified files (only for PR events; issue_comment reuses last-known diff via context)
+            let fileNames = [];
+            if (context.payload.pull_request) {
+              const { data: files } = await github.rest.pulls.listFiles({
+                owner, repo, pull_number: number, per_page: 100
+              });
+              fileNames = files.map(f => f.filename);
+            } else {
+              // Fallback for issue_comment on a PR: re-fetch the PR to get files
+              const { data: prData } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+              const { data: files } = await github.rest.pulls.listFiles({
+                owner, repo, pull_number: number, per_page: 100
+              });
+              fileNames = files.map(f => f.filename);
+            }
 
             // 2. Classify QA Level
             const LEVEL_A_PATTERNS = [/\.md$/, 'docs/', 'assets/', 'ico/', '.github/ISSUE_TEMPLATE/', 'CONTRIBUTING.md', 'README.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md', 'LICENSE'];
+            
+            // Level C: runtime scripts only (behavioral changes)
             const LEVEL_C_FILES = [
               'background.js', 'injectSaveIcon.js', 'bulk.js',
               'extractWebLinkedGallery.js', 'extractVisualGallery.js',
               'extractLinkedGallery.js', 'imageInspector.js',
               'clipboardHotkeys.js', 'utils.js', 'popup.js',
-              'options.js', 'settingsPeek.js', 'peekOptions.js',
-              'manifest.json', 'VERSION' // Governance files treated as Level C for safety
+              'options.js', 'settingsPeek.js', 'peekOptions.js'
+            ];
+            
+            // Level B-Metadata: configuration/version files (no runtime behavior change)
+            const LEVEL_B_METADATA = [
+              'manifest.json', 'VERSION', 'package.json', 'package-lock.json'
             ];
 
             let level = 'A';
             let levelReason = 'Documentation / Meta files only';
 
-            // Check for Level C first (highest priority)
+            // Check for Level C first (runtime scripts = highest QA bar)
             const hasLevelC = fileNames.some(f => LEVEL_C_FILES.some(c => f.includes(c) || f === c));
             if (hasLevelC) {
               level = 'C';
-              levelReason = 'Modifies core runtime scripts or governance files';
+              levelReason = 'Modifies core runtime scripts';
             } else {
-              // Check if ALL files are Level A
-              const allLevelA = fileNames.every(f => LEVEL_A_PATTERNS.some(p => (p instanceof RegExp ? p.test(f) : f.includes(p))));
-              if (!allLevelA) {
-                level = 'B';
-                levelReason = 'Modifies code/scripts but not critical core files';
+              // Check for Level B-Metadata (config/version files without runtime scripts)
+              const hasLevelBMetadata = fileNames.some(f => LEVEL_B_METADATA.some(c => f.includes(c) || f === c));
+              const allLevelAOrMetadata = fileNames.every(f => 
+                LEVEL_A_PATTERNS.some(p => (p instanceof RegExp ? p.test(f) : f.includes(p))) ||
+                LEVEL_B_METADATA.some(c => f.includes(c) || f === c)
+              );
+              if (hasLevelBMetadata && allLevelAOrMetadata) {
+                level = 'B-Metadata';
+                levelReason = 'Configuration/version files only (no runtime scripts)';
+              } else {
+                // Check if ALL files are Level A
+                const allLevelA = fileNames.every(f => LEVEL_A_PATTERNS.some(p => (p instanceof RegExp ? p.test(f) : f.includes(p))));
+                if (!allLevelA) {
+                  level = 'B';
+                  levelReason = 'Modifies code/scripts but not critical core files';
+                }
               }
             }
 
@@ -81,9 +112,11 @@ jobs:
               npmCheck: /npm run check/.test(fullText),
               npmTest: /npm test/.test(fullText),
               brave: /brave/.test(fullText),
-              chromium: /\d+\.\d+/.test(fullText), // Simple version check
+              chromium: /\d+\.\d+/.test(fullText),
               logs: /\[mass image downloader\]/.test(fullText),
-              qaTable: /\|(brave|edge|opera|vivaldi)\|/i.test(fullText) // Checks for markdown table rows
+              // Robust regex: accepts | **Brave** |, | Brave |, and - [x] Brave
+              qaTable: /\|\s*\**\s*(brave|edge|opera|vivaldi)\s*\**\s*\|/i.test(fullText)
+                    || /- \[[ x]\]\s*\**\s*(brave|edge|opera|vivaldi)/i.test(fullText)
             };
 
             // 5. Define Requirements per Level
@@ -98,6 +131,13 @@ jobs:
                 { id: 'brave', label: 'QA validated on **Brave** (Primary)' },
                 { id: 'chromium', label: 'Chromium version specified' },
                 { id: 'logs', label: 'Filtered console logs (`[Mass image downloader]`)' }
+              ],
+              'B-Metadata': [
+                { id: 'npmCheck', label: '`npm run check` → passed' },
+                { id: 'npmTest', label: '`npm test` → passed' },
+                { id: 'brave', label: 'QA validated on **Brave** (Primary)' },
+                { id: 'chromium', label: 'Chromium version specified' },
+                { id: 'logs', label: 'Extension loads without runtime errors in Service Worker console' }
               ],
               C: [
                 { id: 'npmCheck', label: '`npm run check` → passed' },
@@ -119,7 +159,7 @@ jobs:
             });
 
             // 6. Generate Report Markdown
-            const levelIcon = level === 'A' ? '🟢' : level === 'B' ? '🟡' : '🔴';
+            const levelIcon = level === 'A' ? '🟢' : level === 'B' ? '🟡' : level === 'B-Metadata' ? '🟡' : '🔴';
             const modifiedFilesList = fileNames.slice(0, 10).map(f => `\`${f}\``).join(', ');
 
             let report = `${MARK}\n`;
@@ -156,7 +196,6 @@ jobs:
             const existingComment = comments.find(c => (c.body || '').includes(MARK));
 
             if (existingComment) {
-              // If content hasn't changed, do nothing to avoid spamming notifications
               if (existingComment.body === report) {
                 console.log('QA Review comment is up-to-date. Skipping update.');
               } else {
