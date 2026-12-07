@@ -1,0 +1,202 @@
+name: Issue Triage Agent
+
+# Deterministic triage agent (regex only, no LLM, zero external cost).
+# Contract: .github/AGENT_RULES.md — Rules 2.1, 2.2, 2.3 and human fallback for 2.4.
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  contents: read
+
+concurrency:
+  group: issue-triage-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  triage:
+    # Skip pull requests (issue_comment also fires on PRs) and any bot actor.
+    if: >-
+      github.event.issue.pull_request == null &&
+      github.event.sender.type != 'Bot' &&
+      github.event.sender.login != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run deterministic triage
+        uses: actions/github-script@v7
+        env:
+          DRY_RUN: 'false'   # ⚠️ Flip to 'false' ONLY after validating the test matrix.
+        with:
+          script: |
+            const DRY = process.env.DRY_RUN === 'true';
+            const MARK = '<!-- mid-triage-agent -->';
+            const issue = context.payload.issue;
+            const body = issue.body || '';
+            const title = issue.title || '';
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const number = issue.number;
+            const currentLabels = (issue.labels || []).map(l => l.name);
+
+            // ---------- Contract constants (AGENT_RULES.md) ----------
+            const CRITICAL_FILES = [
+              'manifest.json', 'VERSION', 'package.json', 'package-lock.json',
+              'SECURITY.md', '.github/CODEOWNERS',
+              'background.js', 'popup.js', 'options.js', 'peekOptions.js',
+              'settingsPeek.js', 'clipboardHotkeys.js', 'imageInspector.js',
+              'injectSaveIcon.js', 'bulk.js', 'extractLinkedGallery.js',
+              'extractVisualGallery.js', 'extractWebLinkedGallery.js', 'utils.js',
+              'validate-extension.mjs', 'tests/', 'npm run check', 'npm test',
+              '.github/workflows/',
+              'CONTRIBUTING.md', 'docs/philosophy.md', 'CHANGELOG.md',
+              '.github/ISSUE_TEMPLATE/', 'PULL_REQUEST_TEMPLATE.md', 'AGENT_RULES.md'
+            ];
+
+            const SECURITY_RE = new RegExp([
+              'vulnerabilit', '\\bXSS\\b', 'cross[- ]site\\s+scripting',
+              'data\\s+leak', 'CVE-\\d{4}', 'remote\\s+code\\s+execution',
+              'path\\s+traversal', 'arbitrary\\s+(code|file)\\s+(execution|write)',
+              'security\\s+(bug|flaw|hole|advisory)'
+            ].join('|'), 'i');
+
+            const QUESTION_RE = /\b(how do i|how can i|is it possible|why doesn'?t|why does|can you add|could you add|what is the best way)\b/i;
+            const TRIAGE_SCOPE = /^\[(Bug|EdgeCase)\]/i;
+
+            const REQUIRED = [
+              { name: 'Browser and Chromium version', head: /(browser|chromium|environment)/i, value: /(brave|edge|opera|vivaldi|chrome|chromium)[\s\S]{0,80}?\d+\.\d+/i },
+              { name: 'Extension version', head: /extension\s*version/i, value: /\b\d+\.\d+\.\d+\b/ },
+              { name: 'Exact steps to reproduce', head: /(steps?\s*to\s*reproduce|reproduction\s*steps|exact\s*steps)/i, value: /\S{15,}/ }
+            ];
+
+            // ---------- Helpers ----------
+            function sections(text) {
+              const out = [];
+              const re = /^#{2,3}\s+(.+)$/gm;
+              let m, prev = null;
+              while ((m = re.exec(text)) !== null) {
+                if (prev) prev.content = text.slice(prev.end, m.index).trim();
+                prev = { heading: m[1].trim(), end: re.lastIndex, content: '' };
+                out.push(prev);
+              }
+              if (prev) prev.content = text.slice(prev.end).trim();
+              return out;
+            }
+
+            const isEmpty = v => !v || /^_?no response_?$/i.test(v.trim());
+
+            function missingFields(text) {
+              const secs = sections(text);
+              return REQUIRED.filter(f => {
+                const sec = secs.find(s => f.head.test(s.heading));
+                // If a matching section exists AND its content satisfies the value regex, field is present.
+                if (sec && !isEmpty(sec.content) && f.value.test(sec.content)) return false;
+                // Fallback: search the whole body (covers ## sections, freeform text, and legacy issues).
+                return !f.value.test(text);
+              }).map(f => f.name);
+            }
+
+            async function ensureLabel(name, color, description) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name });
+              } catch (e) {
+                if (e.status !== 404) throw e;
+                if (DRY) return console.log(`[dry-run] would create label "${name}"`);
+                await github.rest.issues.createLabel({ owner, repo, name, color, description });
+              }
+            }
+
+            async function addLabels(list) {
+              const add = list.filter(l => !currentLabels.includes(l.name));
+              if (!add.length) return;
+              for (const l of add) await ensureLabel(l.name, l.color, l.description);
+              if (DRY) return console.log(`[dry-run] would add: ${add.map(l => l.name).join(', ')}`);
+              await github.rest.issues.addLabels({ owner, repo, issue_number: number, labels: add.map(l => l.name) });
+            }
+
+            async function removeLabel(name) {
+              if (!currentLabels.includes(name)) return;
+              if (DRY) return console.log(`[dry-run] would remove: ${name}`);
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name });
+              } catch (e) { if (e.status !== 404) throw e; }
+            }
+
+            async function commentUpsert(tag, markdown) {
+              const marker = `<!-- mid-triage-agent:${tag} -->`;
+              const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number: number, per_page: 100 });
+              const existing = comments.find(c => (c.body || '').includes(marker));
+              const payload = `${marker}\n${markdown}`;
+              if (existing) {
+                if (existing.body !== payload) {
+                  console.log(`Updating comment "${tag}"...`);
+                  if (DRY) return console.log(`[dry-run] would update "${tag}"`);
+                  await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body: payload });
+                } else {
+                  console.log(`Comment "${tag}" unchanged.`);
+                }
+              } else {
+                console.log(`Creating comment "${tag}"...`);
+                if (DRY) return console.log(`[dry-run] would create "${tag}"`);
+                await github.rest.issues.createComment({ owner, repo, issue_number: number, body: payload });
+              }
+            }
+            
+            async function commentDelete(tag) {
+              const marker = `<!-- mid-triage-agent:${tag} -->`;
+              const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number: number, per_page: 100 });
+              const existing = comments.find(c => (c.body || '').includes(marker));
+              if (existing) {
+                console.log(`Deleting resolved comment "${tag}"...`);
+                if (DRY) return console.log(`[dry-run] would delete "${tag}"`);
+                await github.rest.issues.deleteComment({ owner, repo, comment_id: existing.id });
+              }
+            }
+
+            // ---------- Decision pipeline ----------
+            const L = {
+              needsTriage: { name: 'needs: triage', color: 'fbca04', description: 'Missing mandatory report data' },
+              human:       { name: 'needs: human-triage', color: 'd4c5f9', description: 'Requires maintainer triage' },
+              critical:    { name: 'priority: critical', color: 'b60205', description: 'Critical priority' },
+              security:    { name: 'security', color: 'ee0701', description: 'Security-related report' },
+              discussion:  { name: 'discussion', color: 'c5def5', description: 'Belongs in GitHub Discussions' }
+            };
+
+            const mentioned = CRITICAL_FILES.filter(f => body.includes(f) || title.includes(f));
+            const decisions = [];
+
+            if (SECURITY_RE.test(`${title}\n${body}`)) {
+              await addLabels([L.critical, L.security]);
+              await commentUpsert('security', '⚠️ **Auto-Escalation:** This report mentions potential security implications. Notifying @sergiopalmah for immediate review.\n\n> **Do not post exploit details in this public thread.**\n> Report privately via [GitHub Security Advisories](https://github.com/del-Pacifico/Mass-Image-Downloader/security/advisories/new).');
+              decisions.push('2.3 security');
+            } else {
+              if (TRIAGE_SCOPE.test(title)) {
+                const missing = missingFields(body);
+                if (missing.length) {
+                  await addLabels([L.needsTriage]);
+                  await commentUpsert('needs-triage', `⚠️ **Action Required:** Please complete the missing fields per our [Contributing Guide](../blob/main/CONTRIBUTING.md):\n\n${missing.map(f => `- ${f}`).join('\n')}\n\nThank you!`);
+                  decisions.push(`2.1 needs: triage (${missing.length})`);
+                } else {
+                  await removeLabel('needs: triage');
+                  await commentDelete('needs-triage');
+                  if (currentLabels.includes('needs: triage')) decisions.push('2.1 cleared');
+                }
+              }
+
+              if (!/^\[(Bug|EdgeCase|Hotfix|Investigation|Enhancement|Feature|Docs|Chore|Question|Refactor)\]/i.test(title) && QUESTION_RE.test(`${title}\n${body}`) && !/\b(steps?\s*to\s*reproduce)\b/i.test(body)) {
+                await addLabels([L.discussion]);
+                await commentUpsert('redirect', 'This appears to be a question. Please use [GitHub Discussions](https://github.com/del-Pacifico/Mass-Image-Downloader/discussions), as Issues are reserved for actionable work.');
+                decisions.push('2.2 redirect');
+              }
+
+              if (mentioned.length) {
+                await addLabels([L.human]);
+                await commentUpsert('human-triage', `👤 **Internal maintainer note:** This report references a critical module:\n\n${mentioned.slice(0, 6).map(f => `- \`${f}\``).join('\n')}\n\n**No action required from the reporter.** This label is for maintainer triage only and does not indicate missing information.`);
+                decisions.push(`2.4 human-triage`);
+              }
+            }
+
+            console.log(`Issue #${number}: ${decisions.length ? decisions.join(' | ') : 'no action'}`);
