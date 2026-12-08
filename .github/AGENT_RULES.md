@@ -179,7 +179,8 @@ All commits and PRs MUST follow the conventions defined in [`CONTRIBUTING.md`](.
 - **Branch naming:** `<type>/<issue-number>-<short-description>` (e.g., `fix/77-minimal-overlay-orphan`)
 - **Commit format:** `<type>(<scope>): <description> (#<issue-number>)` (e.g., `fix(image-inspector): prevent orphaned overlays on blur (#77)`)
 - **PR descriptions:** Must include linked Issue, summary, affected modules, and QA evidence.
-- **AI Disclosure:** Recommended but not mandatory for `AgentSmid` contributions.
+- **AI Disclosure:** Mandatory for all contributions that include AI-generated code or documentation.
+Format: "This PR includes code generated with the assistance of [Tool Name] for [specific functions]. The code was reviewed and validated by the author."
 
 ---
 
