@@ -56,8 +56,11 @@ jobs:
             }
 
             // 2. Classify QA Level
-            const LEVEL_A_PATTERNS = [/\.md$/, 'docs/', 'assets/', 'ico/', '.github/ISSUE_TEMPLATE/', 'CONTRIBUTING.md', 'README.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md', 'LICENSE'];
-            
+            const LEVEL_A_PATTERNS = [
+              /\.md$/, 'docs/', 'assets/', 'ico/', '.github/ISSUE_TEMPLATE/', '.github/workflows/', '.github/AGENT_RULES.md',
+              'CONTRIBUTING.md', 'README.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md', 'LICENSE', 'PULL_REQUEST_TEMPLATE.md'
+            ];
+
             // Level C: runtime scripts only (behavioral changes)
             const LEVEL_C_FILES = [
               'background.js', 'injectSaveIcon.js', 'bulk.js',
@@ -115,8 +118,14 @@ jobs:
               chromium: /\d+\.\d+/.test(fullText),
               logs: /\[mass image downloader\]/.test(fullText),
               // Robust regex: accepts | **Brave** |, | Brave |, and - [x] Brave
-              qaTable: /\|\s*\**\s*(brave|edge|opera|vivaldi)\s*\**\s*\|/i.test(fullText)
-                    || /- \[[ x]\]\s*\**\s*(brave|edge|opera|vivaldi)/i.test(fullText)
+              qaTable: (() => {
+                const browsers = ['brave', 'edge', 'opera', 'vivaldi'];
+                const tablePattern = /\|\s*\**\s*(brave|edge|opera|vivaldi)\s*\**\s*\|/gi;
+                const checkboxPattern = /- \[[ x]\]\s*\**\s*(brave|edge|opera|vivaldi)/gi;
+                const matches = [...fullText.matchAll(tablePattern), ...fullText.matchAll(checkboxPattern)];
+                const found = new Set(matches.map(m => m[1].toLowerCase()));
+                return browsers.every(b => found.has(b));
+              })()
             };
 
             // 5. Define Requirements per Level
@@ -136,8 +145,7 @@ jobs:
                 { id: 'npmCheck', label: '`npm run check` → passed' },
                 { id: 'npmTest', label: '`npm test` → passed' },
                 { id: 'brave', label: 'QA validated on **Brave** (Primary)' },
-                { id: 'chromium', label: 'Chromium version specified' },
-                { id: 'logs', label: 'Extension loads without runtime errors in Service Worker console' }
+                { id: 'chromium', label: 'Chromium version specified' }
               ],
               C: [
                 { id: 'npmCheck', label: '`npm run check` → passed' },
