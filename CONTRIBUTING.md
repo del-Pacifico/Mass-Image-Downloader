@@ -357,6 +357,10 @@ An Issue or PR is considered **ready for review** when:
 - Handle `Extension context invalidated` explicitly. Provide a clear user-facing recovery path (e.g., asking the user to refresh the tab).
 - Do not leave recoverable MV3 lifecycle failures as console-only errors.
 
+### 🏛️ Architecture Decision Records (ADR)
+
+Significant architectural decisions are documented in `docs/adr/`. Before proposing changes to core behaviors (such as permissions, content script injection, or storage strategy), please review the existing `ADRs` to understand the historical context and technical rationale. If your contribution introduces a new architectural shift, it should be accompanied by a *new ADR* following the established template.
+
 ### 🤖 AI-Assisted Contributions
 
 AI tools may assist in code generation, documentation, or formatting, but all contributions remain subject to manual review.

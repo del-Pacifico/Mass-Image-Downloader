@@ -30,7 +30,9 @@ This core mission is grounded in rigorous, real-world QA validation. To maintain
 - 🔒 **Bypass security or DRM:** It cannot download images behind `active paywalls`, `encrypted media streams`, or strict `CORS` blocks that the browser itself rejects.
 - ⬆️ **Upscale or invent images:** It only extracts what the website's DOM actually provides; it cannot magically enhance low-resolution assets or fabricate higher-resolution versions.
 - 🛰️ **Track or collect data:** Zero telemetry, zero hidden background activities, and no data transmission to MID servers. Your browsing data never leaves your machine. 
+
 > *(Note: If your browser's native sync is enabled, your extension preferences may be replicated across your devices via the browser vendor's infrastructure, but MID itself never initiates external transmissions.)*
+
 - 👦🏻 **Override user intent:** The extension acts as a precise assistant, not an autonomous agent. Every flow requires an explicit user trigger (hotkey, popup, or inspector action).
 - 🌐 **Send data to external servers:** All configuration is managed via the browser's native storage APIs; no analytics, no crash reporting, no third-party endpoints.
 - ✏️ **Modify original site content:** It only injects lightweight overlays (save icon, inspector panel) for user interaction; it never alters the page's underlying content or behavior.
@@ -66,6 +68,7 @@ This core mission is grounded in rigorous, real-world QA validation. To maintain
    - URL normalisation to remove tracking parameters (when allowed).
    - No storage of sensitive user data.
    - Logs do not expose private information.
+   - For the technical rationale behind our permission model, see [ADR 001](adr/001-permissions-and-content-scripts.md).
 
 5. **Transparency and Debuggability**
    Development and operation are traceable:

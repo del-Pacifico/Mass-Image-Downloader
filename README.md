@@ -77,6 +77,7 @@ These commands validate the extension manifest, declared paths, version alignmen
   - `Extended Project Overview` - the *previous long-form README* preserved as a reference, including Release Highlights.
   - `Hotkeys Policy` - official shortcut policy.
   - `Release Roadmap` - planned releases, release-train sequencing, and contribution alignment.
+  - `Architecture Decision Records (ADR)` - Technical decisions and their rationale (e.g., permission model, security mitigations).
 
 ---
 

@@ -31,6 +31,7 @@ This file acts as the **entry point and launcher**, allowing direct navigation t
     - [📄 Extended Project Overview (Tech Sheet)](#-extended-project-overview-tech-sheet)
     - [🧭 Project Philosophy](#-project-philosophy)
     - [🗺️ Release Roadmap](#️-release-roadmap)
+    - [🏛️ Architecture Decision Records (ADR)](#️-architecture-decision-records-adr)
   - [🧭 Which Document Should I Read First?](#-which-document-should-i-read-first)
   - [🧭 Backlog \& Development Flow](#-backlog--development-flow)
     - [💡 Ideas \& Early Proposals](#-ideas--early-proposals)
@@ -204,6 +205,17 @@ Read this if:
 
 📄 Open document:
 ➡️ [Release Roadmap](ROADMAP.md)
+
+### 🏛️ Architecture Decision Records (ADR)
+
+Purpose:
+Document significant architectural decisions, their context, and rationale.
+Read this if:
+You want to understand why core behaviors (e.g., permissions, content script injection) are designed the way they are.
+You are proposing changes to foundational architecture.
+
+📄 Open document:
+➡️ [Architecture Decision Records](adr/001-permissions-and-content-scripts.md)
 
 ---
 

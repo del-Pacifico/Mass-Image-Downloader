@@ -7,6 +7,15 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 
 ## [Unreleased] 2025-12-03
 
+### Added
+
+- **Docs:** Added Architecture Decision Record (ADR) 001 justifying broad permissions and content script security.
+- **Docs:** Linked ADR 001 across README, Documentation Hub, Contributing Guide, and Project Philosophy for transparency.
+
+### Removed
+
+- **Chore:** Removed legacy `configuration-guides.md` vestige.
+
 ### Maintenance
 
 - Fixed triage parser to accept freeform `##` section headings alongside Issue Form `###`, and to fall back to whole-body search when a matched section is empty. Resolves false-positive `needs: triage` labels on issues created via `bug_report.yml` and later edited with freeform text (e.g., `## 🌐 Environment` with browser/version on separate lines).
