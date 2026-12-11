@@ -12,6 +12,7 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 - Fixed triage parser to accept freeform `##` section headings alongside Issue Form `###`, and to fall back to whole-body search when a matched section is empty. Resolves false-positive `needs: triage` labels on issues created via `bug_report.yml` and later edited with freeform text (e.g., `## 🌐 Environment` with browser/version on separate lines).
 - Amended `.github/AGENT_RULES.md` §3: introduced `Level B-Metadata` category for `manifest.json`, `VERSION`, `package.json`, `package-lock.json` (Brave QA + extension load only, no 4-browser table required). Separated governance metadata from runtime core scripts to eliminate unjustified Level C friction on sync and version-bump PRs.
 - Hardened `.github/workflows/pr-qa-review.yml`: (1) introduced Level B-Metadata classification so sync PRs (e.g., #137) and version-bump PRs correctly classify as Level B-Metadata instead of Level C; (2) robust `qaTable` regex that accepts bold Markdown (`| **Brave** |`) and checkbox lists (`- [x] Brave`), resolving false-positive "Full QA Table missing" when evidence is present in PR comments; (3) added `issue_comment: created` trigger so the agent re-evaluates when contributors add QA evidence in comments (aligns with `issue-triage.yml` trigger design).
+- Added QA evidence examples and comment guidance to `PULL_REQUEST_TEMPLATE.md`.
 
 ### Fixed
 

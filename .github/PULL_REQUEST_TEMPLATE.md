@@ -5,11 +5,13 @@ Thank you for contributing! Please fill this out so reviews stay fast, clear, an
 ---
 
 ## 📋 Summary
+
 _Provide a concise summary of the changes introduced in this PR._
 
 ---
 
 ## 🔧 Type of Change
+
 - [ ] Bug fix
 - [ ] New feature
 - [ ] Enhancement (non-breaking improvement)
@@ -21,11 +23,13 @@ _Provide a concise summary of the changes introduced in this PR._
 ---
 
 ## 🧪 Related Issues
+
 _Reference any issues this PR addresses (e.g. Closes #42)._
 
 ---
 
 ## 🧭 Branch Flow & Labels
+
 - **Target branch:** `dev`
 - **Source branch type:** `feature/*`, `fix/*`, `chore/*`, `docs/*`, `refactor/*`, or another focused branch name
 - **Required labels:** `type:*`, `scope:*`, and applicable `behavior:*`, `dev:*`, `status:*`, or `priority:*`
@@ -33,6 +37,7 @@ _Reference any issues this PR addresses (e.g. Closes #42)._
 ---
 
 ## 🎯 Scope & Impact
+
 - **User-facing change?** (UI/UX, settings, downloads behavior, output naming, docs)  
   - [ ] Yes
   - [ ] No
@@ -42,6 +47,7 @@ _Reference any issues this PR addresses (e.g. Closes #42)._
 ---
 
 ## ⚠️ Risk Assessment
+
 - **Risk level:**
   - [ ] Low
   - [ ] Medium
@@ -52,18 +58,21 @@ _Reference any issues this PR addresses (e.g. Closes #42)._
 ---
 
 ## ✅ Testing Performed
+
 _Check what you actually ran._
 
 **Automated checks:**
+
 - [ ] `npm run check`
 - [ ] `npm test`
 
 **Browsers tested:**
+
 - [ ] Brave: `version`
 - [ ] Edge (Chromium): `version`
 - [ ] Opera (Chromium): `version`
 - [ ] Vivaldi (Chromium): `version`
-- [ ] Chrome (Unsupported / At your own risk): `version` 
+- [ ] Chrome (Unsupported / At your own risk): `version`
 - [ ] Other Chromium: `version`
 
 **Steps verified (short list):**
@@ -71,14 +80,26 @@ _Check what you actually ran._
 2.
 3.
 
+> **Note for Level B/C PRs:** Include filtered console logs with the `[Mass image downloader]` prefix.
+> Example:
+>
+> ```text
+> [Mass image downloader]: 🔄 Min width updated in cache: 250 → 800
+> [Mass image downloader]: ✅ Settings loaded and applied.
+> ```
+
+**Tip:** QA evidence (logs, screenshots) can be added in PR comments after creation. The QA agent re-evaluates automatically when you comment.
+
 ---
 
 ## 📸 Screenshots / Recordings (if applicable)
+
 _Add screenshots or screencasts to demonstrate UI/UX changes._
 
 ---
 
 ## 🧾 Documentation & Changelog (Required when user-facing)
+
 - [ ] Documentation updated (README / docs/ manuals) if behavior, UI, or settings changed
 - [ ] **CHANGELOG.md updated** for any user-facing change (this is required)
 - [ ] No documentation/changelog needed (refactor/tooling only)
@@ -86,6 +107,7 @@ _Add screenshots or screencasts to demonstrate UI/UX changes._
 ---
 
 ## ✅ Checklist
+
 - [ ] This PR targets `dev` and follows `feature/chore branch -> dev -> main -> tag/release`
 - [ ] Required repository labels were assigned (`type:*`, `scope:*`, and lifecycle/impact labels as applicable)
 - [ ] The code follows the project’s style guide
