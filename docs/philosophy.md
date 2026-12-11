@@ -2,11 +2,15 @@
 
 **Mass Image Downloader** is more than a tool for downloading images. It is a *well‑structured software engineering project* guided by a clear set of principles that shape every line of code, every design decision, and every contribution.
 
+---
+
 ## 🎯 Core Mission
 
 > *"If the image is loaded in your browser, **Mass Image Downloader** can find it, filter it, and save it — at the highest resolution the site exposes."*
 
-This core mission is grounded in rigorous, real-world QA validation. To maintain transparency and set clear expectations, here is what the extension is designed to do, and what it intentionally avoids:
+This core mission is grounded in rigorous, real-world QA validation. To maintain transparency and set clear expectations, here is what the extension is designed to do, and what it intentionally avoids.
+
+---
 
 ## ✅ What Mass Image Downloader Does
 
@@ -19,15 +23,20 @@ This core mission is grounded in rigorous, real-world QA validation. To maintain
 - 📝 **Produces deterministic outputs:** Filename modes (prefix, suffix, both, timestamp) and sanitized folder paths keep datasets reproducible and auditable.
 - 🧭 **Provides clear feedback:** Badge states (green/yellow/blue), toast notifications prefixed with `MID:`, and four-level debug logging (0–3) make every flow traceable.
 
+---
+
 ## ❌ What Mass Image Downloader Doesn't Do
 
-- 🔒 **Bypass security or DRM:** It cannot download images behind active paywalls, encrypted media streams, or strict CORS blocks that the browser itself rejects.
+- 🔒 **Bypass security or DRM:** It cannot download images behind `active paywalls`, `encrypted media streams`, or strict `CORS` blocks that the browser itself rejects.
 - ⬆️ **Upscale or invent images:** It only extracts what the website's DOM actually provides; it cannot magically enhance low-resolution assets or fabricate higher-resolution versions.
-- 🛰️ **Track or collect data:** Zero telemetry, zero external data transmission, and zero hidden background activities. Your browsing data never leaves your machine.
+- 🛰️ **Track or collect data:** Zero telemetry, zero hidden background activities, and no data transmission to MID servers. Your browsing data never leaves your machine. 
+> *(Note: If your browser's native sync is enabled, your extension preferences may be replicated across your devices via the browser vendor's infrastructure, but MID itself never initiates external transmissions.)*
 - 👦🏻 **Override user intent:** The extension acts as a precise assistant, not an autonomous agent. Every flow requires an explicit user trigger (hotkey, popup, or inspector action).
-- 🌐 **Send data to external servers:** All configuration is stored locally via `chrome.storage.sync`; no analytics, no crash reporting, no third-party endpoints.
+- 🌐 **Send data to external servers:** All configuration is managed via the browser's native storage APIs; no analytics, no crash reporting, no third-party endpoints.
 - ✏️ **Modify original site content:** It only injects lightweight overlays (save icon, inspector panel) for user interaction; it never alters the page's underlying content or behavior.
 - ⛔ **Operate on restricted pages:** It does not run on `chrome://`, `edge://`, `about:blank`, or other browser-internal pages, respecting Chromium's security boundaries.
+
+---
 
 ## 🎯 Core Principles
 
@@ -78,6 +87,8 @@ This core mission is grounded in rigorous, real-world QA validation. To maintain
    - Clear policies for bugs, features, investigations, and edge cases.
    - Rigorous labelling system to prioritise and classify work.
    - Peer review and codeowners.
+
+---
 
 ## ✍🏻 In Summary
 
