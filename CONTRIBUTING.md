@@ -449,6 +449,13 @@ npm test
 - `npm test` runs the Node.js compliance tests used by CI.
 *Important: Test results must be included as a comment in the associated Issue or PR.*
 
+### 🤖 Continuous Integration (CI)
+
+Every Pull Request targeting `dev` automatically triggers a GitHub Actions workflow that runs `npm ci`, `npm run check`, and `npm test`.
+
+- If the CI checks fail, the PR cannot be merged.
+- **Contributor responsibility:** You must run these commands locally and ensure they pass *before* pushing your branch. Include a screenshot or terminal output of the successful local run in your PR description as proof of validation.
+
 ### 💬 Need Help?
 
 - **For usage questions:** [GitHub Discussions](https://github.com/del-Pacifico/Mass-Image-Downloader/discussions)
