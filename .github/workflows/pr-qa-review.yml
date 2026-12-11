@@ -75,8 +75,24 @@ jobs:
               'manifest.json', 'VERSION', 'package.json', 'package-lock.json'
             ];
 
+            // Check for Trivial PR prefix (bypasses Issue requirement)
+            const prTitle = pr.title || '';
+            const isTrivial = prTitle.toLowerCase().startsWith('[trivial]');
+
             let level = 'A';
             let levelReason = 'Documentation / Meta files only';
+
+            // If trivial prefix detected, validate files are actually trivial
+            if (isTrivial) {
+              const hasRuntimeFiles = fileNames.some(f => LEVEL_C_FILES.some(c => f.includes(c) || f === c));
+              if (hasRuntimeFiles) {
+                level = 'C';
+                levelReason = 'Claimed trivial but modifies runtime scripts — escalated to Level C';
+              } else {
+                level = 'A-Trivial';
+                levelReason = 'Trivial change (typo, docs, accessibility) — no Issue required';
+              }
+            } else {
 
             // Check for Level C first (runtime scripts = highest QA bar)
             const hasLevelC = fileNames.some(f => LEVEL_C_FILES.some(c => f.includes(c) || f === c));
@@ -102,6 +118,7 @@ jobs:
                 }
               }
             }
+            } // Close else block for non-trivial PRs
 
             // 3. Gather context (Body + Comments)
             const { data: comments } = await github.rest.issues.listComments({
@@ -133,6 +150,9 @@ jobs:
               A: [
                 { id: 'npmCheck', label: '`npm run check` → passed' },
                 { id: 'npmTest', label: '`npm test` → passed' }
+              ],
+              'A-Trivial': [
+                { id: 'npmCheck', label: '`npm run check` → passed' }
               ],
               B: [
                 { id: 'npmCheck', label: '`npm run check` → passed' },
@@ -167,7 +187,7 @@ jobs:
             });
 
             // 6. Generate Report Markdown
-            const levelIcon = level === 'A' ? '🟢' : level === 'B' ? '🟡' : level === 'B-Metadata' ? '🟡' : '🔴';
+            const levelIcon = level === 'A' || level === 'A-Trivial' ? '🟢' : level === 'B' ? '🟡' : level === 'B-Metadata' ? '🟡' : '🔴';
             const modifiedFilesList = fileNames.slice(0, 10).map(f => `\`${f}\``).join(', ');
 
             let report = `${MARK}\n`;

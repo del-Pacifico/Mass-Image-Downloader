@@ -26,6 +26,8 @@ _Provide a concise summary of the changes introduced in this PR._
 
 _Reference any issues this PR addresses (e.g. Closes #42)._
 
+- [ ] **Trivial Change:** This PR contains only minor fixes (typos, docs, accessibility) and intentionally skips the Issue requirement. *(Note: Ensure the PR title starts with `[Trivial]`)*
+
 ---
 
 ## 🧭 Branch Flow & Labels

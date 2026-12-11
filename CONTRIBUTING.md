@@ -126,7 +126,7 @@ Mass-Image-Downloader/
 
 - **Use Discussions for:** Early ideas, open questions, design exploration, or support conversations. Once a discussion reaches a clear scope, it is promoted to an Issue.
 - **Use Issues for:** Actionable bugs (confirmed and reproducible), approved feature requests, edge cases, investigations, and documentation problems.
-- **Use Pull Requests only for:** Focused changes linked to an existing Issue or approved Discussion. PRs without a linked Issue/Discussion will be closed.
+- **Use Pull Requests only for:** Focused changes linked to an existing Issue or approved Discussion. PRs without a linked Issue/Discussion will be closed, **except for trivial changes** (see section above).
 
 ### 💪🏼 Browser Support and QA Baseline
 
@@ -145,6 +145,32 @@ Mass-Image-Downloader/
 
 - **Google Chrome:** The extension is expected to function on Chrome, but it has **not been QA-tested** due to user-tracking practices that conflict with our privacy-by-design philosophy. Usage is **entirely at the user's own risk** and falls outside our QA coverage and support scope. **Issues or Discussions specific to Chrome behavior will not be accepted.** Contributors are free to fork the repository and develop a Chrome-validated variant independently.
 - **Firefox / Non-Chromium:** Out of scope (built for MV3 Chromium APIs).
+
+### 🔧 Trivial Changes (No Issue Required)
+
+The following changes do not require a pre-approved Issue or Discussion:
+
+- Typo fixes in documentation or code comments
+- Spelling and grammar corrections
+- Minor formatting adjustments (Markdown, whitespace)
+- Accessibility improvements (ARIA labels, alt text fixes)
+- Simple test adjustments (no logic changes)
+- Broken link fixes in documentation
+
+**Operational Flow:**
+
+1. Create a `docs/` or `chore/` branch locally.
+2. Make the minimal change and run local validation (`npm run check` / `npm test` if applicable).
+3. Open a Pull Request to `dev`.
+4. **Mandatory:** Prefix the PR title with `[Trivial]` (e.g., `[Trivial] docs: fix typo in README`).
+5. The maintainer will review and merge. The standard branch flow (`dev` → `main` → `tag/release`) still applies.
+
+**CHANGELOG Policy:**
+
+- Individual trivial changes **do not require** a CHANGELOG entry.
+- At release time, minor documentation fixes may be grouped into a single generic line (e.g., "Minor documentation fixes and typo corrections") or omitted entirely if they do not impact the user experience.
+
+**Important:** If you are unsure whether your change qualifies as trivial, open an Issue first. When in doubt, follow the standard process.
 
 ---
 

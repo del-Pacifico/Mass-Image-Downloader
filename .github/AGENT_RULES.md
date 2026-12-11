@@ -66,7 +66,7 @@ When analyzing new issues, agents MUST apply the following binary rules:
 **THEN** the agent MUST:
 
 - Add the label `invalid` or `discussion`.
-- 
+
 - Comment: *"This appears to be a question or exploratory discussion. Please use [GitHub Discussions](../discussions) for this type of inquiry, as Issues are reserved for actionable, reproducible work."*
 - **NOT** notify `@sergiopalmah`.
 
@@ -106,6 +106,16 @@ All Pull Requests MUST meet the QA evidence threshold corresponding to their sco
 - [x] `npm test` → passed
 - [ ] Browser QA table: **NOT REQUIRED**
 
+### 🟢 Level A-Trivial: Trivial Changes (Typos, Docs, Accessibility)
+
+Applies to: PRs with title prefix `[Trivial]` that modify only `.md`, `docs/*`, `assets/*`, `ico/*`, or minor formatting.
+Required Evidence:
+[x] `npm run check` → passed
+[ ] `npm test`: NOT REQUIRED (no logic changes)
+[ ] Browser QA table: NOT REQUIRED
+[ ] Linked Issue: NOT REQUIRED (trivial changes bypass Issue requirement per CONTRIBUTING.md)
+Note: If a PR claims to be trivial but modifies runtime scripts, the agent MUST escalate it to Level B or C.
+
 ### 🟡 Level B: Isolated Code / Hotfix / Minor UI
 
 **Applies to:** A single file in `scripts/` or `html/` that is a localized fix (e.g., a single CSS selector, a toast message, a utility helper) **AND** does not affect core download/injection flows.
@@ -118,11 +128,13 @@ All Pull Requests MUST meet the QA evidence threshold corresponding to their sco
 - [x] Filtered console logs (`[Mass image downloader]`) for the affected scenario.
 
 ### 🔴 Level C: Core Flows / Runtime Scripts
+
 **Applies to:** `background.js`, `scripts/injectSaveIcon.js`, `scripts/bulk.js`, `scripts/imageInspector.js`, `scripts/extractWebLinkedGallery.js`, `scripts/extractVisualGallery.js`, `scripts/extractLinkedGallery.js`, `scripts/clipboardHotkeys.js`, `scripts/utils.js`, `scripts/popup.js`, `scripts/options.js`, `scripts/settingsPeek.js`, `scripts/peekOptions.js`, or any change affecting download/gallery/hotkey flows.
 
 **Note:** Changes to `scripts/injectSaveIcon.js` are **ALWAYS** Level C, regardless of scope.
 
 **Required Evidence:**
+
 - [x] `npm run check` → passed
 - [x] `npm test` → passed
 - [x] **Full QA Table** with all 4 browsers (Brave, Microsoft Edge, Opera One, Vivaldi) + Chromium versions.
@@ -131,9 +143,11 @@ All Pull Requests MUST meet the QA evidence threshold corresponding to their sco
 - [ ] *Recommended:* AI Assistance Disclosure in the PR description.
 
 ### 🟡 Level B-Metadata: Configuration / Version / Package
+
 **Applies to:** `manifest.json`, `VERSION`, `package.json`, `package-lock.json` when modified **without** concurrent changes to runtime scripts.
 
 **Required Evidence:**
+
 - [x] `npm run check` → passed
 - [x] `npm test` → passed
 - [x] QA validated on **Brave** (Primary) with Chromium version specified.
