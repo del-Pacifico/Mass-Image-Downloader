@@ -21,14 +21,14 @@
 
 ## ✨ Features
 
-- Bulk image download across open tabs.
-- Gallery extraction for direct links, visual galleries, and web-linked gallery pages.
-- Format and dimension filters for JPG/JPEG, PNG, WEBP, AVIF, and BMP.
-- Deterministic filename modes using prefix, suffix, both, or timestamp.
-- One-click manual save overlay for selective curation.
-- Image Inspector mode with preview, metadata, navigation, and save controls.
-- Clipboard hotkeys for dataset labeling.
-- Toast notifications, badge states, debug levels, pacing, batching, and concurrency controls.
+- **Bulk image download** across open tabs.
+- **Gallery extraction** for direct links, visual galleries, and web-linked gallery pages.
+- **Format and dimension** filters for JPG/JPEG, PNG, WEBP, AVIF, and BMP.
+- **Deterministic filename modes** using prefix, suffix, both, or timestamp.
+- **One-click manual save** overlay for selective curation.
+- **Image Inspector mode** with preview, metadata, navigation, and save controls.
+- **Clipboard hotkeys** for dataset labeling.
+- **Notifications**: User toast, badge states, debug levels, pacing, batching, and concurrency controls.
 
 ---
 
@@ -36,7 +36,7 @@
 
 - For detailed, step-by-step unpacked installation instructions (including OS-specific guides and developer mode setup), please refer to our [Quick Start Guide](docs/quick-start.md).
 
-- For the long-form unpacked installation notes, see the [Extended Project Overview](docs/project-overview-extended.md#-installation-developer-mode--unpacked).
+- *Even more detailed?* For the long-form unpacked installation notes, see the [Extended Project Overview](docs/project-overview-extended.md#-installation-developer-mode--unpacked).
 
 ---
 
@@ -68,6 +68,8 @@ These commands validate the extension manifest, declared paths, version alignmen
 
 ## 📑 Documentation
 
+Explore the complete documentation set, organized by audience and use case. From quick-start walkthroughs to deep technical references, each document serves a distinct purpose and avoids overlap.
+
 - [Documentation Hub](docs/README.md) - entry point for all manuals.
   - `Quick Start Guide` - step-by-step guide for first-time, non-technical users.
   - `User Manual` - basic usage and workflows.
@@ -83,10 +85,29 @@ These commands validate the extension manifest, declared paths, version alignmen
 
 ## 📋 Requirements
 
-- `Chromium-based browser`, minimum version Chromium `93` (declared in `manifest.json`).
+Before installing and running **Mass Image Downloader**, ensure your environment meets the following baseline criteria. Compatibility and QA coverage vary across Chromium-based browsers.
+
 - Manifest version: `3`.
-- QA tested primarily on `Brave`, with additional QA coverage on `MS Edge`, `Opera`, and `Vivaldi`.
-- *Google Chrome* has not been validated by the project's quality control process (...but it's okay if you want to test it at your own risk!)
+- Minimum Chromium version: `93` (declared in `manifest.json`).
+
+### Browser Compatibility
+
+| Browser | Support Policy |
+| --- | --- |
+| Brave | Primary QA browser — fully supported and tested |
+| Microsoft Edge | Supported and QA-tested |
+| Opera | Supported and QA-tested |
+| Vivaldi | Supported and QA-tested |
+| Google Chrome | May work, but **not QA-tested**. Use at your own risk. Issues specific to Chrome will not be accepted. |
+| Firefox | Out of scope (built for Manifest V3 Chromium APIs) |
+
+**Notes on Google Chrome:**
+
+- The extension is expected to function on Chrome, but it has **not been validated** by our QA process.
+- Usage on Chrome is **entirely at the user's own risk** and falls outside our support scope.
+- Bug reports or feature requests specific to Chrome behavior will **not be accepted** as Issues or Discussions.
+- Contributors are free to **fork the repository** and develop a Chrome-validated variant independently.
+
 - Browser-level shortcut conflicts or restrictions may require manual configuration (MS Edge and Opera).
 
 > **🧪 QA Validation — Tested on real sites.**
@@ -110,21 +131,28 @@ See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ## 🏛️ Project Philosophy
 
-**Mass Image Downloader** is built on a set of core principles: reliability, user control, performance, security, quality, and open collaboration.
+**Mass Image Downloader** is built on a set of core principles: reliability, user control, performance, security, quality, privacy and open collaboration.
 
 These values guide every decision – from code architecture to user feedback design. 
 For a deeper dive, see the full **[Project Philosophy](docs/philosophy.md)** document.
 
 ---
 
-## 🤝 Contributing
+## 🫵🏼 Contributing
 
-Contributions should follow the project flow:
+Contributions follow a structured release path to ensure stability, code quality, and traceability.
 
-- feature or chore branch
-- PR to `dev`
-- merge to `main`
-- then tag/release.
+```mermaid
+flowchart TD
+    A[Local: Create feature/chore branch] --> B[Implement changes]
+    B --> C{Unit test: Run local validation\nnpm run check && npm test}
+    C -->|Fails| B
+    C -->|Passes| D[Open Pull Request to dev]
+    D --> E{Automated CI &\nManual QA Review}
+    E -->|Changes requested| D
+    E -->|Approved| F[Merge to main]
+    F --> G[Tag & Release]
+```
 
 All issues, pull requests, and discussions should use the repository's descriptive label taxonomy so planning, review, and release work stay traceable.
 See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md).

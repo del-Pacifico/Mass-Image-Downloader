@@ -14,6 +14,7 @@ Thank you for your interest in contributing to **Mass Image Downloader**! This g
 - [⚙️ Development Workflow](#️-development-workflow)
 - [💻 Code & Architecture Standards](#-code--architecture-standards)
 - [🎨 UI, Documentation & Formatting Standards](#-ui-documentation--formatting-standards)
+- [🎨 UI, Documentation & Formatting Standards](#-ui-documentation--formatting-standards)
 - [✅ Validation & Support](#-validation--support)
 
 ---
@@ -121,7 +122,7 @@ Mass-Image-Downloader/
 - **"I want to fix a typo or docs"** → Create a `docs/*` PR directly to `dev`.
 - **"I have a question"** → Use GitHub Discussions or the `[Question]` issue template.
 
-### Choose the Right Channel
+### 👉🏼 Choose the Right Channel
 
 - **Use Discussions for:** Early ideas, open questions, design exploration, or support conversations. Once a discussion reaches a clear scope, it is promoted to an Issue.
 - **Use Issues for:** Actionable bugs (confirmed and reproducible), approved feature requests, edge cases, investigations, and documentation problems.
@@ -131,15 +132,19 @@ Mass-Image-Downloader/
 
 **Mass Image Downloader** targets QA-validated Chromium-based browsers compatible with Manifest V3.
 
-- **Brave:** Primary QA browser.
-- **Vivaldi, Microsoft Edge, Opera One:** Supported and QA-tested (some shortcut conflicts may require manual assignment).
+| Browser | Support Policy |
+| --- | --- |
+| Brave | Primary QA browser — fully supported and tested |
+| Microsoft Edge | Supported and QA-tested |
+| Opera | Supported and QA-tested |
+| Vivaldi | Supported and QA-tested |
 
 ### ⛔ Browsers Outside the Current QA Baseline
 
 🚨 **Attention:**
 
-- **Google Chrome:** Not officially supported or QA-tested due to user-tracking practices conflicting with our privacy-by-design philosophy. It will most likely function, but any use is strictly **at your own risk and falls entirely outside our QA coverage and support scope**.
-- **Firefox / Non-Chromium:** Out of scope (built for MV3 APIs).
+- **Google Chrome:** The extension is expected to function on Chrome, but it has **not been QA-tested** due to user-tracking practices that conflict with our privacy-by-design philosophy. Usage is **entirely at the user's own risk** and falls outside our QA coverage and support scope. **Issues or Discussions specific to Chrome behavior will not be accepted.** Contributors are free to fork the repository and develop a Chrome-validated variant independently.
+- **Firefox / Non-Chromium:** Out of scope (built for MV3 Chromium APIs).
 
 ---
 
