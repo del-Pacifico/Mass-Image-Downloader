@@ -15,6 +15,8 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 - Aligned `pr-qa-review.yml` with `AGENT_RULES.md` §3: removed unjustified logs requirement for Level B-Metadata, enforced 4-browser check for Level C using Set-based logic, and classified governance files (`.github/workflows/`, `AGENT_RULES.md`, `PULL_REQUEST_TEMPLATE.md`) as Level A.
 - Aligned AI Disclosure as mandatory in `AGENT_RULES.md` §5, matching `CONTRIBUTING.md` requirements.
 - Added QA evidence examples and comment guidance to `PULL_REQUEST_TEMPLATE.md`.
+- Expanded `issue-triage.yml` scope to include `[Hotfix]` and `[Performance]` prefixes, ensuring critical production issues and performance reports receive mandatory triage validation.
+- Degraded `AGENT_RULES.md` Rule 2.4 from "Duplicate Detection" to "Critical Module Flag": deterministic duplicate detection without LLM is fragile; the code already flags critical runtime files for maintainer triage, which is more reliable and actionable.
 
 ### Fixed
 
