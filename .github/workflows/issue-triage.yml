@@ -64,7 +64,7 @@ jobs:
             ].join('|'), 'i');
 
             const QUESTION_RE = /\b(how do i|how can i|is it possible|why doesn'?t|why does|can you add|could you add|what is the best way)\b/i;
-            const TRIAGE_SCOPE = /^\[(Bug|EdgeCase)\]/i;
+            const TRIAGE_SCOPE = /^\[(Bug|EdgeCase|Hotfix|Performance)\]/i;
 
             const REQUIRED = [
               { name: 'Browser and Chromium version', head: /(browser|chromium|environment)/i, value: /(brave|edge|opera|vivaldi|chrome|chromium)[\s\S]{0,80}?\d+\.\d+/i },
