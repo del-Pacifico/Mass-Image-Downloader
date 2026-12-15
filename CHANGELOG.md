@@ -17,6 +17,7 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 - Added QA evidence examples and comment guidance to `PULL_REQUEST_TEMPLATE.md`.
 - Expanded `issue-triage.yml` scope to include `[Hotfix]` and `[Performance]` prefixes, ensuring critical production issues and performance reports receive mandatory triage validation.
 - Degraded `AGENT_RULES.md` Rule 2.4 from "Duplicate Detection" to "Critical Module Flag": deterministic duplicate detection without LLM is fragile; the code already flags critical runtime files for maintainer triage, which is more reliable and actionable.
+- Fixed `pr-qa-review.yml` checkbox regex to require marked checkboxes (`[x]`) for QA table validation. Previously accepted unmarked checkboxes (`[ ]`) as evidence, causing false-positive "Full QA Table found" for Level C PRs with incomplete browser validation. (It was detected on QA PR #145).
 
 ### Fixed
 
