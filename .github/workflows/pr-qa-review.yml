@@ -121,7 +121,10 @@ jobs:
               qaTable: (() => {
                 const browsers = ['brave', 'edge', 'opera', 'vivaldi'];
                 const tablePattern = /\|\s*\**\s*(brave|edge|opera|vivaldi)\s*\**\s*\|/gi;
-                const checkboxPattern = /- \[[ x]\]\s*\**\s*(brave|edge|opera|vivaldi)/gi;
+                
+                // Fix issue PR #145: Handle both table and checkbox formats for QA evidence
+                const checkboxPattern = /- \[[xX]\]\s*\**\s*(brave|edge|opera|vivaldi)/gi;
+                
                 const matches = [...fullText.matchAll(tablePattern), ...fullText.matchAll(checkboxPattern)];
                 const found = new Set(matches.map(m => m[1].toLowerCase()));
                 return browsers.every(b => found.has(b));
