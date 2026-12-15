@@ -384,6 +384,7 @@
                 logDebug(2, `🔄 toastMinVisibleMs updated in cache: ${oldValue} → ${configCache.toastMinVisibleMs}`);
             }
 
+            // if any of the extended image URL flags changed, sync them to the cache
             if (
                 changes.allowTwitterXQueryParams ||
                 changes.allowRedditCdnQueryParams ||
@@ -393,6 +394,32 @@
             ) {
                 syncExtendedImageUrlFlagsFromStorageChanges(changes);
                 configCacheLastHydratedAt = Date.now();
+            }
+
+            // 🎨 Format flags — update cache immediately so extraction flows see the change
+            if (changes.allowJPG !== undefined) {
+                configCache.allowJPG = changes.allowJPG.newValue ?? true;
+                logDebug(2, `🔄 allowJPG updated in cache: ${configCache.allowJPG}`);
+            }
+            if (changes.allowPNG !== undefined) {
+                configCache.allowPNG = changes.allowPNG.newValue ?? true;
+                logDebug(2, `🔄 allowPNG updated in cache: ${configCache.allowPNG}`);
+            }
+            if (changes.allowWEBP !== undefined) {
+                configCache.allowWEBP = changes.allowWEBP.newValue ?? true;
+                logDebug(2, `🔄 allowWEBP updated in cache: ${configCache.allowWEBP}`);
+            }
+            if (changes.allowAVIF !== undefined) {
+                configCache.allowAVIF = changes.allowAVIF.newValue ?? false;
+                logDebug(2, `🔄 allowAVIF updated in cache: ${configCache.allowAVIF}`);
+            }
+            if (changes.allowBMP !== undefined) {
+                configCache.allowBMP = changes.allowBMP.newValue ?? false;
+                logDebug(2, `🔄 allowBMP updated in cache: ${configCache.allowBMP}`);
+            }
+            if (changes.allowGIF !== undefined) {
+                configCache.allowGIF = changes.allowGIF.newValue ?? false;
+                logDebug(2, `🔄 allowGIF updated in cache: ${configCache.allowGIF}`);
             }
 
         });

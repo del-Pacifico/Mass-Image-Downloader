@@ -21,6 +21,8 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 ### Fixed
 
 - Enforced strict 1–10000 range validation for `minWidth` and `minHeight` in the shared `utils.js` config cache, replicating the sanitization pattern already shipped in `imageInspector.js`. Corrupted storage values (`NaN`, negatives, or out-of-range values like `999999`) no longer propagate silently into every extraction flow (Bulk, Direct Links, Visual, Web-Linked, Inspector); they now fall back to defaults (`800`/`600`). ([#101](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/101))
+- Added missing `downloadLimit` input to `options.html` under Performance Presets. The `options.js` reference to `document.getElementById("downloadLimit")` was falling back to `|| 1`, silently nulling download concurrency on every settings save and defeating the Performance Presets. ([#99](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/99))
+- Added six format flags (`allowJPG`, `allowPNG`, `allowWEBP`, `allowAVIF`, `allowBMP`, `allowGIF`) to the `storage.onChanged` listener in `utils.js`. Format toggles now apply immediately to extraction flows instead of taking up to 60s to propagate. ([#100](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/100))
 
 ---
 

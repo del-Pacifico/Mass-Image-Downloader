@@ -510,6 +510,11 @@
     <p class="description">Auto-configure the extension based on your device's capabilities. Selecting a preset will immediately update all relevant options below.</p>
     <div class="global-options-wrapper">
     <div class="option-group">
+        <label for="downloadLimit">Max concurrent downloads:</label>
+        <input type="number" id="downloadLimit" min="1" max="10" value="3">
+        <p class="info-text">Controls how many images are downloaded simultaneously (1–10). Default: 3. Higher values speed up downloads but may affect browser performance on slower machines.</p>
+    </div>
+    <div class="option-group">
         <input type="radio" name="performancePreset" id="presetLow" value="low">
         <label for="presetLow"><strong>Low Spec Configuration</strong></label>
         <p class="info-text">
