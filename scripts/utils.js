@@ -794,12 +794,28 @@
                 return false;
             }
 
+            // fix issue #118. Related with PR #146
+            // Gerneric URL parsing error handling for malformed URLs (Unwrapping)
             let parsed;
             try {
                 parsed = new URL(url);
             } catch (urlError) {
                 logDebug(1, `⚠️ Failed to construct URL object: ${urlError.message}`);
                 return false;
+            }
+
+            // 🌐 Wrapped URL support (e.g., reddit.com/media?url=https%3A%2F%2Fi.redd.it%2Fxyz.jpg)
+            // Follows the 80/20 rule: generic unwrapping for any ?url=<image> pattern.
+            if (configCache.allowWrappedImageUrls) {
+                try {
+                    const wrappedUrl = parsed.searchParams.get('url');
+                    if (wrappedUrl) {
+                        logDebug(2, `🌐 Unwrapping URL: ${wrappedUrl}`);
+                        return isDirectImageUrl(wrappedUrl);
+                    }
+                } catch (unwrapError) {
+                    logDebug(2, `⚠️ Wrapped URL unwrap failed: ${unwrapError.message}`);
+                }
             }
 
             const { pathname, lastSegment, extension, hasPathExtension, hasExtendedSuffix } = getImageUrlParts(url);
