@@ -657,23 +657,17 @@
                         continue; // do not abort whole detection, just skip this anchor
                     }
 
-                    // Skip only if it's a true external domain
-                    if (isExternalLink(resolvedHref, location.hostname)) {
-                        const extHost = new URL(resolvedHref).hostname;
-                        logDebug(2, `⛔ Skipped <a>: External domain detected (${extHost})`);
-                        cntExternal++;
-                        continue;
-                    }
+                    // 🖼️ Find the <img> tag inside the <a> FIRST
+                    // Required here because isInvalidGalleryCandidate needs img.src for avatar filtering (Issue #116)
+                    const img = anchor.querySelector("img");
 
-                    // ✅ NEW: Skip known non-gallery patterns (search, profiles, affiliates, avatars)
+                    // ✅ Skip known non-gallery patterns (search, profiles, affiliates, avatars)
+                    // Implements the 80/20 rule to filter out noise before grouping.
                     if (isInvalidGalleryCandidate(resolvedHref, img ? img.src : "")) {
                         logDebug(2, `⛔ Skipped <a>: Invalid gallery candidate pattern detected.`);
-                        cntDecorative++; // Reusing decorative counter for filtered-out noise
+                        cntDecorative++; 
                         continue;
                     }
-
-                    // 🖼️ Find the <img> tag inside the <a>
-                    const img = anchor.querySelector("img");
 
                     logDebug(3, "");
                     logDebug(2, `🔍 <a> tag href: ${href || "?"}`);
@@ -820,26 +814,21 @@
             // Promote diagnostics to level 1 so users always see why nothing happened
             logDebug(1, `📊 Diagnostics → accepted: ${cntAccepted}, invalidHref: ${cntInvalidHref}, external: ${cntExternal}, notHtml: ${cntNotHtml}, decorative: ${cntDecorative}`);
 
-            // 🚦 If no web-linked <a><img> images found → fall back to Visual Gallery mode
+            // 🚦 If no web-linked <a><img> images found after filtering → abort cleanly
             if (results.length === 0) {
                 try {
-                    logDebug(1, "⛔ No valid <a><img> gallery links detected after filtering. Falling back to Visual Gallery mode.");
-                    showUserMessage("No valid gallery detail pages found. Excluded search/profile/affiliate links.", "error");
+                    logDebug(1, "⛔ No valid <a><img> gallery links detected after filtering. Aborting flow.");
+                    showUserMessage("MID: No valid linked gallery candidates found.", "error");
                     
-                    // 🔁 Ask background to trigger Visual Gallery flow
-                    try {
-                        chrome.runtime.sendMessage({ action: "extractVisualGallery" }, () => {
-                            logDebug(1, "📨 Fallback request sent to background: extractVisualGallery");
-                        });
-                    } catch (fallbackErr) {
-                        logDebug(1, `❌ Failed to request Visual Gallery fallback: ${fallbackErr.message}`);
-                    }
+                    // 🔚 Block this script's execution. 
+                    // Note: We do NOT attempt the Visual Gallery fallback here. 
+                    // That handoff is currently broken (Issue #125, scheduled for v2.8.191) 
+                    // and attempting it causes background script errors. 
+                    // Users needing visual extraction should use the dedicated Visual Gallery feature.
+                    return;
                 } catch (validationError) {
                     logDebug(1, `⚠️ Cleanup error: ${validationError.message}`);
                     logDebug(2, `🐛 Stack trace: ${validationError.stack}`);
-                } finally {
-                    // 🔚 Block this script's execution (handover to visual mode)
-                    return;
                 }
             }
 
