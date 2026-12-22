@@ -303,6 +303,95 @@ During active development, **each validated atomic change** must be committed an
 3. Re-run local validation after making significant changes.
 4. Once approved, the maintainer will merge the PR into `dev`, and it will be included in the next release (`dev` → `main` → `tag`).
 
+### 🔄 Release Workflow
+
+The following diagram illustrates the standard flow for delivering a feature/fix/chore from local development to a published release:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Dev as 👨‍💻 Developer
+    participant Main as 🟢 main
+    participant DevBranch as 🔵 dev
+    participant FeatureBranch as 🌿 feature/fix/chore
+    participant LocalTests as ✅ Local Tests
+    participant CI as 🤖 CI/CD
+    participant CO as 👁️ Code Owner
+    participant ReleaseBranch as 🟡 release/vX.Y.Z
+    participant Tag as 🏷️ Tag vX.Y.Z
+    participant GHRelease as 📦 GitHub Release
+
+    Note over Dev,LocalTests: Phase 1: Initial setup
+
+    Dev->>Main: Clone / Fork repository
+    Main-->>Dev: Local copy (main)
+    Dev->>DevBranch: git pull origin dev
+    DevBranch-->>Dev: Updated dev branch
+
+    Note over Dev,CI: Phase 2: Feature development
+
+    Dev->>FeatureBranch: git checkout -b feature/fix/chore dev
+    Dev->>FeatureBranch: Implement changes
+    Dev->>LocalTests: npm run check
+    LocalTests-->>Dev: Extension compliance checks passed
+    Dev->>LocalTests: npm test
+    LocalTests-->>Dev: tests N | pass N | fail 0
+    Dev->>FeatureBranch: git add + git commit
+    Dev->>FeatureBranch: git push origin
+
+    Note over FeatureBranch,CO: Phase 3: PR to dev
+
+    Dev->>DevBranch: Create PR (base: dev)
+    DevBranch->>CI: Trigger: pull_request
+    CI->>CI: Classify QA Level (A/B/B-Metadata/C)
+    CI-->>DevBranch: Comment required evidence
+    CI->>CI: Run extension validation
+    CI-->>DevBranch: Status check result
+
+    alt QA Level B or C — evidence missing
+        Dev->>DevBranch: Add QA evidence (logs, browser table)
+        DevBranch->>CI: Trigger: issue_comment
+        CI-->>DevBranch: Update evidence status ✅
+    end
+
+    CO->>DevBranch: Review + Approve
+    CO->>DevBranch: Squash and merge
+    DevBranch->>DevBranch: Merge commit
+
+    Note over Dev,GHRelease: Phase 4: Release preparation
+
+    Dev->>DevBranch: Update version (manifest.json, package.json, VERSION)
+    Dev->>DevBranch: Update CHANGELOG.md
+    Dev->>DevBranch: Update Release Highlights
+    Dev->>DevBranch: git commit + git push
+
+    Note over Dev,GHRelease: Phase 5: Release branch and merge to main
+
+    Dev->>ReleaseBranch: git checkout -b release/vX.Y.Z dev
+    Dev->>Main: Create PR (base: main)
+    Main->>CI: Trigger: pull_request
+    CI-->>Main: Status checks
+    CO->>Main: Review + Approve
+    CO->>Main: Squash and merge
+    Main->>Main: Merge commit
+
+    Note over Dev,GHRelease: Phase 6: Tag and publish
+
+    Dev->>Tag: git tag vX.Y.Z
+    Dev->>Tag: git push origin vX.Y.Z
+    Tag->>GHRelease: Create GitHub Release from tag
+    GHRelease-->>Dev: Release published 🎉
+```
+
+| Phase | Description |
+|-|-|
+| 1 | Developer clones from main and syncs with dev |
+| 2 | Work in isolated branch with local tests (`npm run check`, `npm test`) |
+| 3 | PR to `dev` with CI validation and Code Owner review |
+| 4 | Version bump, CHANGELOG, and Release Highlights on `dev` |
+| 5 | Release branch created from `dev`, merged to `main` via PR |
+| 6 | Tag created on merge commit, GitHub Release published |
+
 ### 🗓️ Release Planning
 
 Planned work is tracked in [`docs/ROADMAP.md`](docs/ROADMAP.md). Before starting, check the Roadmap to see if the issue is scheduled. If not, open a Discussion first.

@@ -79,16 +79,17 @@ When analyzing new issues, agents MUST apply the following binary rules:
 - Add labels `priority: critical` and `security`.
 - Comment: *"⚠️ **Auto-Escalation:** This report mentions potential security or governance implications. Notifying `@sergiopalmah` for immediate review."*
 
-### Rule 2.4: Duplicate Detection
+### Rule 2.4: Critical Module Flag
 
-**IF** a new issue describes a flow and error identical or highly similar to an open or closed issue within the last **90 days** (e.g., same browser + same script like `injectSaveIcon.js` + same symptom).
+**IF** a new issue mentions critical runtime files (e.g., `background.js`, `utils.js`, `injectSaveIcon.js`, `bulk.js`, `imageInspector.js`, `extractWebLinkedGallery.js`, `extractVisualGallery.js`, `extractLinkedGallery.js`, `clipboardHotkeys.js`, `popup.js`, `options.js`, `settingsPeek.js`, `peekOptions.js`).
 
 **THEN** the agent MUST:
 
-- Add the label `potential-duplicate`.
-- Comment with the exact template below (replacing `#X` and `#n` with the actual issue numbers):
+- Add the label `needs: human-triage`.
+- Comment: *"👤 **Internal maintainer note:** This report references a critical module. This label is for maintainer triage only and does not indicate missing information."*
+- **NOT** notify `@sergiopalmah` automatically (the label flags the issue for the next triage pass).
 
-> 🔍 This report appears to be related to Issue #X. Could you confirm if this is the same behavior? If so, we will close this as a duplicate to centralize the discussion in the existing post #n.
+**Rationale:** Deterministic duplicate detection without LLM is fragile (false positives/negatives guaranteed). The code already implements critical-module flagging, which is more reliable and actionable. Full duplicate detection is deferred to a future LLM-assisted implementation.
 
 ---
 
@@ -117,9 +118,9 @@ All Pull Requests MUST meet the QA evidence threshold corresponding to their sco
 - [x] QA validated on **Brave** (Primary) with Chromium version specified.
 - [x] Filtered console logs (`[Mass image downloader]`) for the affected scenario.
 
-### 🔴 Level C: Core Flows / Critical Files
+### 🔴 Level C: Core Flows / Runtime Scripts
 
-**Applies to:** `background.js`, `manifest.json` (if exception granted), `scripts/injectSaveIcon.js`, `scripts/bulk.js`, `scripts/imageInspector.js`, or any change affecting download/gallery/hotkey flows.
+**Applies to:** `background.js`, `scripts/injectSaveIcon.js`, `scripts/bulk.js`, `scripts/imageInspector.js`, `scripts/extractWebLinkedGallery.js`, `scripts/extractVisualGallery.js`, `scripts/extractLinkedGallery.js`, `scripts/clipboardHotkeys.js`, `scripts/utils.js`, `scripts/popup.js`, `scripts/options.js`, `scripts/settingsPeek.js`, `scripts/peekOptions.js`, or any change affecting download/gallery/hotkey flows.
 
 **Note:** Changes to `scripts/injectSaveIcon.js` are **ALWAYS** Level C, regardless of scope.
 
@@ -131,6 +132,22 @@ All Pull Requests MUST meet the QA evidence threshold corresponding to their sco
 - [x] Filtered console logs (`[Mass image downloader]`) for each critical scenario.
 - [x] Screenshots (if visual changes are present).
 - [ ] *Recommended:* AI Assistance Disclosure in the PR description.
+
+### 🟡 Level B-Metadata: Configuration / Version / Package
+
+**Applies to:** `manifest.json`, `VERSION`, `package.json`, `package-lock.json` when modified **without** concurrent changes to runtime scripts.
+
+**Required Evidence:**
+
+- [x] `npm run check` → passed
+- [x] `npm test` → passed
+- [x] QA validated on **Brave** (Primary) with Chromium version specified.
+- [x] Extension loads without runtime errors in Service Worker console.
+- [ ] Filtered console logs: **NOT REQUIRED** (metadata-only change).
+- [ ] Full QA Table: **NOT REQUIRED** (metadata-only change).
+- [ ] *Recommended:* AI Assistance Disclosure in the PR description.
+
+**Note:** If a PR touches **both** a Level B-Metadata file **and** a Level C runtime script, the PR escalates to **Level C** in full.
 
 ### 🚫 Cross-Cutting Rule: Automatic Blocking
 
@@ -167,7 +184,8 @@ All commits and PRs MUST follow the conventions defined in [`CONTRIBUTING.md`](.
 - **Branch naming:** `<type>/<issue-number>-<short-description>` (e.g., `fix/77-minimal-overlay-orphan`)
 - **Commit format:** `<type>(<scope>): <description> (#<issue-number>)` (e.g., `fix(image-inspector): prevent orphaned overlays on blur (#77)`)
 - **PR descriptions:** Must include linked Issue, summary, affected modules, and QA evidence.
-- **AI Disclosure:** Recommended but not mandatory for `AgentSmid` contributions.
+- **AI Disclosure:** Mandatory for all contributions that include AI-generated code or documentation.
+Format: "This PR includes code generated with the assistance of [Tool Name] for [specific functions]. The code was reviewed and validated by the author."
 
 ---
 

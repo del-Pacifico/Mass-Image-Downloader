@@ -62,9 +62,12 @@
                 return typeof value === "boolean";
             case "toastMinVisibleMs":
                 return Number.isFinite(value) && value >= 0 && value <= 10000;
+            // Issue #101 - Enforce strict 1-10000 range to prevent corrupted storage values
             case "minWidth":
             case "minHeight":
-                return Number.isFinite(value) && value > 0;
+                // Enforce strict 1-10000 range to prevent corrupted storage values 
+                // from breaking extraction flows across the extension.
+                return Number.isFinite(value) && value >= 1 && value <= 10000;
             case "filenameMode":
                 return typeof value === "string" && ["none", "prefix", "suffix", "both", "timestamp"].includes(value);
             case "prefix":
@@ -152,9 +155,21 @@
                 configCache.suffix = data.suffix ?? "";
                 configCache.downloadFolder = data.downloadFolder ?? "default";
                 configCache.customFolderPath = data.customFolderPath ?? "";
-                configCache.minWidth = parseInt(data.minWidth ?? 800);
-                configCache.minHeight = parseInt(data.minHeight ?? 600);
+                
+                // Issue #101 - Sanitize and validate dimensions to prevent corrupted storage propagation
+                const parsedMinWidth = parseInt(data.minWidth ?? 800, 10);
+                configCache.minWidth = (!Number.isNaN(parsedMinWidth) && parsedMinWidth >= 1 && parsedMinWidth <= 10000)
+                    ? parsedMinWidth
+                    : 800;
+                
+                // Issue #101 - Sanitize and validate dimensions to prevent corrupted storage propagation
+                const parsedMinHeight = parseInt(data.minHeight ?? 600, 10);
+                configCache.minHeight = (!Number.isNaN(parsedMinHeight) && parsedMinHeight >= 1 && parsedMinHeight <= 10000)
+                    ? parsedMinHeight
+                    : 600;
+                
                 configCacheLastHydratedAt = Date.now();
+
                 resolve(true);
             });
         });
@@ -329,18 +344,24 @@
                 logDebug(1, `🪵 Debug level changed: ${oldLevel} → ${configCache.debugLogLevel}`);
             }
 
-            // if minWidth changed, update cache and log
+            // Issue #101 - If minWidth changed, validate and update cache
             if (changes.minWidth) {
                 const oldValue = configCache.minWidth;
-                configCache.minWidth = parseInt(changes.minWidth.newValue ?? 800);
+                const nextValue = parseInt(changes.minWidth.newValue ?? 800, 10);
+                configCache.minWidth = (!Number.isNaN(nextValue) && nextValue >= 1 && nextValue <= 10000)
+                    ? nextValue
+                    : 800;
                 configCacheLastHydratedAt = Date.now();
                 logDebug(2, `🔄 Min width updated in cache: ${oldValue} → ${configCache.minWidth}`);
             }
 
-            // if minHeight changed, update cache and log
+            // Issue #101 - If minHeight changed, validate and update cache
             if (changes.minHeight) {
                 const oldValue = configCache.minHeight;
-                configCache.minHeight = parseInt(changes.minHeight.newValue ?? 600);
+                const nextValue = parseInt(changes.minHeight.newValue ?? 600, 10);
+                configCache.minHeight = (!Number.isNaN(nextValue) && nextValue >= 1 && nextValue <= 10000)
+                    ? nextValue
+                    : 600;
                 configCacheLastHydratedAt = Date.now();
                 logDebug(2, `🔄 Min height updated in cache: ${oldValue} → ${configCache.minHeight}`);
             }
@@ -363,6 +384,7 @@
                 logDebug(2, `🔄 toastMinVisibleMs updated in cache: ${oldValue} → ${configCache.toastMinVisibleMs}`);
             }
 
+            // if any of the extended image URL flags changed, sync them to the cache
             if (
                 changes.allowTwitterXQueryParams ||
                 changes.allowRedditCdnQueryParams ||
@@ -372,6 +394,32 @@
             ) {
                 syncExtendedImageUrlFlagsFromStorageChanges(changes);
                 configCacheLastHydratedAt = Date.now();
+            }
+
+            // 🎨 Format flags — update cache immediately so extraction flows see the change
+            if (changes.allowJPG !== undefined) {
+                configCache.allowJPG = changes.allowJPG.newValue ?? true;
+                logDebug(2, `🔄 allowJPG updated in cache: ${configCache.allowJPG}`);
+            }
+            if (changes.allowPNG !== undefined) {
+                configCache.allowPNG = changes.allowPNG.newValue ?? true;
+                logDebug(2, `🔄 allowPNG updated in cache: ${configCache.allowPNG}`);
+            }
+            if (changes.allowWEBP !== undefined) {
+                configCache.allowWEBP = changes.allowWEBP.newValue ?? true;
+                logDebug(2, `🔄 allowWEBP updated in cache: ${configCache.allowWEBP}`);
+            }
+            if (changes.allowAVIF !== undefined) {
+                configCache.allowAVIF = changes.allowAVIF.newValue ?? false;
+                logDebug(2, `🔄 allowAVIF updated in cache: ${configCache.allowAVIF}`);
+            }
+            if (changes.allowBMP !== undefined) {
+                configCache.allowBMP = changes.allowBMP.newValue ?? false;
+                logDebug(2, `🔄 allowBMP updated in cache: ${configCache.allowBMP}`);
+            }
+            if (changes.allowGIF !== undefined) {
+                configCache.allowGIF = changes.allowGIF.newValue ?? false;
+                logDebug(2, `🔄 allowGIF updated in cache: ${configCache.allowGIF}`);
             }
 
         });
@@ -746,12 +794,28 @@
                 return false;
             }
 
+            // fix issue #118. Related with PR #146
+            // Gerneric URL parsing error handling for malformed URLs (Unwrapping)
             let parsed;
             try {
                 parsed = new URL(url);
             } catch (urlError) {
                 logDebug(1, `⚠️ Failed to construct URL object: ${urlError.message}`);
                 return false;
+            }
+
+            // 🌐 Wrapped URL support (e.g., reddit.com/media?url=https%3A%2F%2Fi.redd.it%2Fxyz.jpg)
+            // Follows the 80/20 rule: generic unwrapping for any ?url=<image> pattern.
+            if (configCache.allowWrappedImageUrls) {
+                try {
+                    const wrappedUrl = parsed.searchParams.get('url');
+                    if (wrappedUrl) {
+                        logDebug(2, `🌐 Unwrapping URL: ${wrappedUrl}`);
+                        return isDirectImageUrl(wrappedUrl);
+                    }
+                } catch (unwrapError) {
+                    logDebug(2, `⚠️ Wrapped URL unwrap failed: ${unwrapError.message}`);
+                }
             }
 
             const { pathname, lastSegment, extension, hasPathExtension, hasExtendedSuffix } = getImageUrlParts(url);
@@ -799,20 +863,34 @@
     }
     
     /**
-     * Normalizes image URLs by removing known Twitter/X-style suffixes (e.g. :large, :orig) if allowed in settings.
-     * @param {string} url - The original image URL.
-     * @returns {string} - The normalized image URL.
-     */
-    /**
-     * Removes enabled extended suffixes from an image URL when the policy allows it.
-     * @param {string} url - Image URL to normalize.
-     * @returns {string} Normalized URL or the original URL when no change is needed.
-     */
+     * Normalizes image URLs by unwrapping wrapped URLs and removing extended suffixes.
+     * @param {string} url - Absolute URL pointing to the target image.
+     * @returns {string} Normalized URL suitable for direct download.
+     * @description This function first checks if wrapped URL support is enabled in the configuration.
+     * If enabled, it attempts to extract the inner URL from the `?url=` parameter.
+     * Next, it checks if extended URL support is enabled and removes any extended suffixes (e.g., `.jpg:large` → `.jpg`).
+     * The function returns the normalized URL, which can be used for direct image downloads. 
+    */
     function normalizeImageUrl(url) {
         try {
+            // 🌐 Wrapped URL support (80/20 rule): extract inner URL from ?url= parameter
+            // Applies to all flows (Bulk, One-click, manual) when allowWrappedImageUrls is enabled
+            if (configCache.allowWrappedImageUrls) {
+                try {
+                    const parsedUrl = new URL(url);
+                    const wrappedUrl = parsedUrl.searchParams.get('url');
+                    if (wrappedUrl) {
+                        logDebug(2, `🌐 Unwrapping URL: ${wrappedUrl}`);
+                        url = wrappedUrl;
+                    }
+                } catch (unwrapError) {
+                    logDebug(2, `⚠️ Wrapped URL unwrap failed: ${unwrapError.message}`);
+                }
+            }
+
+            // 🔗 Extended URL support: remove suffix (e.g., .jpg:large → .jpg)
             const allowExtended = configCache.allowExtendedImageUrls ?? hasEnabledExtendedImageUrlSupport();
             if (!allowExtended) return url;
-            // Remove suffix (e.g., .jpg:large → .jpg)
             const extensionPattern = getSupportedImageExtensionPattern();
             return url.replace(new RegExp(`(\\.(?:${extensionPattern}))(:[a-zA-Z0-9]{2,10})$`, "i"), "$1");
         } catch (err) {

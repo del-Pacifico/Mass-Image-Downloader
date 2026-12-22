@@ -5,11 +5,27 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 
 ---
 
-## [Unreleased]
+## [2.8.188] - 2026-12-22
 
 ### Maintenance
 
 - Fixed triage parser to accept freeform `##` section headings alongside Issue Form `###`, and to fall back to whole-body search when a matched section is empty. Resolves false-positive `needs: triage` labels on issues created via `bug_report.yml` and later edited with freeform text (e.g., `## 🌐 Environment` with browser/version on separate lines).
+- Amended `.github/AGENT_RULES.md` §3: introduced `Level B-Metadata` category for `manifest.json`, `VERSION`, `package.json`, `package-lock.json` (Brave QA + extension load only, no 4-browser table required). Separated governance metadata from runtime core scripts to eliminate unjustified Level C friction on sync and version-bump PRs.
+- Hardened `.github/workflows/pr-qa-review.yml`: (1) introduced Level B-Metadata classification so sync PRs (e.g., #137) and version-bump PRs correctly classify as Level B-Metadata instead of Level C; (2) robust `qaTable` regex that accepts bold Markdown (`| **Brave** |`) and checkbox lists (`- [x] Brave`), resolving false-positive "Full QA Table missing" when evidence is present in PR comments; (3) added `issue_comment: created` trigger so the agent re-evaluates when contributors add QA evidence in comments (aligns with `issue-triage.yml` trigger design).
+- Aligned `pr-qa-review.yml` with `AGENT_RULES.md` §3: removed unjustified logs requirement for Level B-Metadata, enforced 4-browser check for Level C using Set-based logic, and classified governance files (`.github/workflows/`, `AGENT_RULES.md`, `PULL_REQUEST_TEMPLATE.md`) as Level A.
+- Aligned AI Disclosure as mandatory in `AGENT_RULES.md` §5, matching `CONTRIBUTING.md` requirements.
+- Added QA evidence examples and comment guidance to `PULL_REQUEST_TEMPLATE.md`.
+- Expanded `issue-triage.yml` scope to include `[Hotfix]` and `[Performance]` prefixes, ensuring critical production issues and performance reports receive mandatory triage validation.
+- Degraded `AGENT_RULES.md` Rule 2.4 from "Duplicate Detection" to "Critical Module Flag": deterministic duplicate detection without LLM is fragile; the code already flags critical runtime files for maintainer triage, which is more reliable and actionable.
+- Fixed `pr-qa-review.yml` checkbox regex to require marked checkboxes (`[x]`) for QA table validation. Previously accepted unmarked checkboxes (`[ ]`) as evidence, causing false-positive "Full QA Table found" for Level C PRs with incomplete browser validation. (It was detected on QA PR #145).
+
+### Fixed
+
+- Enforced strict 1–10000 range validation for `minWidth` and `minHeight` in the shared `utils.js` config cache, replicating the sanitization pattern already shipped in `imageInspector.js`. Corrupted storage values (`NaN`, negatives, or out-of-range values like `999999`) no longer propagate silently into every extraction flow (Bulk, Direct Links, Visual, Web-Linked, Inspector); they now fall back to defaults (`800`/`600`). ([#101](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/101))
+- Added missing `downloadLimit` input to `options.html` under Performance Presets. The `options.js` reference to `document.getElementById("downloadLimit")` was falling back to `|| 1`, silently nulling download concurrency on every settings save and defeating the Performance Presets. ([#99](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/99))
+- Added six format flags (`allowJPG`, `allowPNG`, `allowWEBP`, `allowAVIF`, `allowBMP`, `allowGIF`) to the `storage.onChanged` listener in `utils.js`. Format toggles now apply immediately to extraction flows instead of taking up to 60s to propagate. ([#100](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/100))
+- Fixed Bulk Image Download rejecting Reddit wrapped-media URLs (e.g., `reddit.com/media?url=...`) even when `allowWrappedImageUrls` was enabled. Added generic URL unwrapping logic to `isDirectImageUrl()` in `utils.js` that extracts and validates the inner `url=` query parameter, fulfilling the v2.8.185 promise of consistent wrapped-URL normalization. ([#118](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/118))
+- Fixed Bulk Image Download, One-click Download Icon, and manual download rejecting Reddit wrapped-media URLs (e.g., `reddit.com/media?url=...`) even when `allowWrappedImageUrls` was enabled. Added generic URL unwrapping logic to `normalizeImageUrl()` in `utils.js` that extracts and validates the inner `url=` query parameter, fulfilling the v2.8.185 promise of consistent wrapped-URL normalization across all download flows. ([#118](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/118))
 
 ---
 
@@ -516,6 +532,458 @@ All notable changes between **2.08.128** and **2.08.149** are listed here.
 ### Changed
 
 - **Docs/Templates:** Updated `.github/ISSUE_TEMPLATE/feature_request.md` with improved structure and clarity.
+<<<<<<< HEAD
+
+---
+
+## [Unreleased]
+
+### Fixed
+
+- Improved Image Inspector hover target resolution for sites whose hover target is a wrapper element instead of the image itself, such as styled-components grids (500px), carousel containers, and nested layout wrappers. A bounded spatial fallback now matches the pointer position against candidate images within the hovered subtree only, preserving the existing direct-target and wrapper-resolution paths while keeping the scan bounded and free of site-specific selectors. This restores the hover overlay on galleries that previously never triggered the inspector, in line with the project's global-scope fix rules. ([#77](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/77))
+
+- Prevented orphaned Image Inspector overlays from remaining on screen when the window loses focus, when mouse events are throttled, or when the user manually toggles the Inspector off via hotkey (`Ctrl+Shift+M`). The teardown logic now explicitly clears any active overlay in all three scenarios, ensuring a clean DOM state and preventing ghost panels. ([#77](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/77))
+
+- Fixed the user‑feedback toast sequence for Web‑linked Gallery. The flow now shows distinct messages for each phase: start, candidates found, opening pages, and completion. This resolves duplicate and missing toast notifications. ([#78](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/78))
+
+- Moved the initial toast notification for Web‑linked Gallery to the content script to ensure immediate user feedback, even when the page scan takes several seconds. This aligns the flow with the behavior of other gallery extraction flows. ([#78](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/78))
+
+- Prevented `Uncaught SyntaxError: Identifier 'debugLogLevelCache' has already been declared` and similar errors on direct image pages by wrapping the entire `injectSaveIcon.js` script in an IIFE with a guard flag. The script now runs only once per tab, eliminating all global declarations and avoiding re‑declaration issues when the script is injected multiple times (e.g., due to retries or repeated hotkey presses). ([#78](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/78))
+
+- Prevented `Uncaught SyntaxError: Identifier 'SUPPORTED_IMAGE_EXTENSIONS' has already been declared` on direct image pages by adding a guard... ([#78](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/78))
+
+- Web‑linked gallery now correctly groups pages with purely numeric slugs (e.g., `00.html` … `14.html`). The `normalizeGallerySlug()` helper returns a fixed token (`"numeric"`) when the normalized base is empty and the original slug consists only of digits, allowing `isSameGalleryStructure` to recognise all numeric‑only pages as part of the same sequence. This resolves the "No dominant image group found" error and restores the expected tab‑opening flow. ([#73](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/73))
+
+- One‑click save icon now uses a multi‑factor scoring heuristic to prioritise the main gallery image over advertisement thumbnails. The selection logic considers displayed size (`offsetWidth × offsetHeight`), main content containers, ad containers, affiliate link patterns, aspect ratio, and DOM position. Affiliate links are penalised with a graduated penalty (−80% for all three conditions, −50% for two, −30% for one). This resolves the issue where the icon was incorrectly placed on high‑resolution advertisement thumbnails displayed at small sizes. ([#74](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/74))- Fixed the orphaned Image Inspector overlay so the inspector icon no longer remains floating after opening an image in a new tab and closing the panel. The `mouseover` handler is registered only while the Inspector is active, and the overlay is now torn down deterministically on window blur, inspector panel close, and hotkey toggle-off (`Ctrl+Shift+M`), eliminating orphaned overlays and stale listeners across all three teardown paths. ([#77](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/77))
+
+- Fixed Image Inspector hover detection on targets that are not `<img>` nodes by adding a bounded spatial fallback in `findValidImgFromEvent()`, limited to the hovered subtree and subject to the configured minimum-size rules. Wrapper and anchor hover targets (e.g., grid links on 500px, Wikimedia Commons, and gallery aggregators) now resolve to their nested image without leaking detection outside the hovered subtree. ([#77](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/77))
+
+### Added
+
+- **Question issue template** – Added `.github/ISSUE_TEMPLATE/question.yml` (GitHub Issue Form) providing a structured `[Question]` channel for support requests and open questions, completing the issue template set (Bug, Hotfix, Investigation, Edge Case, Feature Request, Documentation, Question).
+
+- **Project Philosophy** – Added a dedicated `docs/philosophy.md` document and a corresponding section in the root `README.md` to articulate the core principles guiding the project: reliability, user control, performance, security, transparency, quality, and open collaboration.
+
+### Documentation
+
+- Updated `CONTRIBUTING.md`: comprehensive update adding TOC, pre-requisites, project philosophy, repository structure, team roles, branch/commit conventions, security reporting, release process, and license header standards.
+
+- Updated `CONTRIBUTING.md`: Added the **🎯 Minimal Technical Footprint (Zero Over-Engineering)** and **🌍 Global Scope Fixes (80/20 Rule)** sections to enforce performance-first, scoped, and maintainable solutions in future PRs.
+
+- Enhanced `CONTRIBUTING.md` with clear guidance on the Discussion → Issue flow, a dedicated Edge Cases section, stronger Pull Request requirements (must reference an Issue or Discussion), a Pull Request Review Process section, and developer responsibilities for AI‑assisted contributions. The incremental commit discipline and local validation reporting are now also clarified. 
+
+---
+
+## [2.8.186] - 2026-06-02
+
+### Fixed
+
+- Added conditional state rehydration for long-lived tabs so settings-dependent actions can recover stale or incomplete cached settings without requiring a page refresh.
+- Hardened download naming and path generation so Bulk, manual download, Image Inspector saves, and gallery downloads refresh naming/folder settings only when the local snapshot is stale or incomplete.
+- Improved hotkey-driven content script reliability for Clipboard Hotkeys, Settings Peek, and Image Inspector by validating local settings before executing cached-state-dependent actions.
+- Improved Clipboard Hotkeys recovery after extension reloads so invalidated prefix/suffix hotkey attempts show refresh guidance before settings rehydration or clipboard access.
+- Added clearer recovery handling for One-click settings load failures when the extension runtime context has changed.
+- Added fallback toast rendering from the background service worker when long-lived tabs no longer have an active content-script message receiver after extension reloads.
+- Improved Settings Peek recovery after extension reloads by releasing stale hotkey listeners, avoiding false "opened" logs, and logging/showing a clear refresh-needed message when the page-side runtime context is invalidated.
+- Standardized user-feedback toast logging so visible messages are recorded with the final rendered text across shared utilities, Options, popup, Image Inspector, gallery extractors, Settings Peek, and One-click flows.
+- Replaced Settings Peek clipboard-based JSON copy with an Open Settings JSON action that avoids page-level Clipboard API permission-policy blocks.
+- Aligned One-click success toast styling with the documented project feedback palette.
+- Added bounded retry backoff for automatic One-click icon injection in newly opened Web-linked Gallery tabs when Chromium reports that the main frame is not ready yet.
+- Improved Image Inspector recovery after extension reloads by showing a refresh-needed message on invalidated save attempts and by preferring linked full-size image URLs over rendered thumbnails when opening or saving from the panel.
+- Improved Web-linked Gallery and Settings Peek hotkey recovery after extension reloads so invalidated page-side handlers show repeatable refresh-needed feedback instead of failing silently or only logging to the console.
+- Suppressed stale Settings Peek hotkey recovery toasts when a newer valid Settings Peek instance is already active in the same tab after popup-driven reinjection.
+- Aligned Settings Peek recovery toasts with the shared in-page toast channel so rapid recovery messages respect the user-configured minimum visible time without overlapping.
+- Documented the browser QA baseline in the contribution guide and moved browser-specific shortcut behavior to the hotkeys documentation.
+- Added Vivaldi to the documented browser QA coverage and header badges after successful QA coverage for the current test pass.
+- Documented why MV3 extension reloads can affect long-lived tabs differently depending on whether a workflow is background-owned or page-side content-script-owned.
+- Aligned documentation H1 titles with the project documentation naming standard.
+- Aligned the root README H1 with the project documentation naming standard.
+- Added MV3 runtime resilience rules to the contribution guide for future content-script, hotkey, background handoff, and long-lived tab work.
+- Added bugfix scope discipline rules to the contribution guide so corrective work remains focused on the confirmed defect and avoids unrelated flow changes.
+- Refined contribution code standards and development rules to clarify scope discipline, logging, recovery paths, business-rule preservation, documentation updates, and local validation expectations.
+- Added the documentation title standard to the contribution guide and aligned root documents, manuals, and GitHub templates with the project-name-first heading convention.
+- Added UI feedback and visual standards to the contribution guide, including the project palette for toasts, buttons, panels, tables, and tooltips.
+- Clarified the contribution guide flows for bug reports and feature suggestions so users prepare evidence, scope, and the right channel before selecting an issue form.
+- Added Codex CLI to the AI-assisted contribution tools list.
+
+### Validation
+
+- Confirmed extension compliance with `npm run check`.
+- Confirmed automated tests with `npm test`.
+
+---
+
+## [2.8.185] - 2026-05-30
+
+### Fixed
+
+- Fixed extended image URL handling across the download pipeline so valid image URLs with query parameters, CDN suffixes, and wrapped variants are accepted when the corresponding support options are enabled.
+- Bulk Image Download, One-click Download Icon, and manual download now normalize supported image URLs consistently, including cases such as `?format=jpg`, `?resize=...`, `?name=...`, and other CDN-style variants that still resolve to the same image asset.
+- Filename inference now follows the normalized image URL so the saved file name remains consistent with the actual media source instead of the decorated URL wrapper.
+- Restored the normal One-click post-save behavior so the source tab closes again after a successful save.
+
+### Changed
+
+- Reordered `Extended Image URL Support` in Options so it appears after `File system`, matching the current Settings Peek layout.
+- Updated the `Extended Image URL Support` section emoji to `🔗`.
+- Unified One-click overlay positioning so direct image pages and HTML pages use the same top-right placement logic.
+- Kept the One-click flow focused on a manual, explicit download icon rather than expanding the clickable area to the full image.
+
+### Documentation
+
+- Updated the hotkey policy with browser shortcut assignment guidance for Edge, Opera, Brave, and Chrome-based shortcut managers in general.
+- Documented that `Ctrl + Shift + M` for Image Inspector is confirmed in Brave and Edge, and may be intercepted by Opera depending on browser/profile configuration.
+- Added the same browser-specific hotkey warning to the extended project overview under edge cases and warnings.
+- Updated browser QA badges and browser testing status to reflect QA coverage on Brave, Microsoft Edge, and Opera One, and to clarify that Google Chrome has not been validated by the project QA process.
+- Refreshed the Options page `How to Use & Optimize` quick reference so it reflects Extended Image URL Support, current workflows, Settings Peek, and active shortcut guidance.
+- Clarified README installation steps with HTTPS/SSH clone commands, linked the Extended Project Overview Release Highlights, and expanded CONTRIBUTING setup steps for fork, clone, upstream sync, and PR branch creation.
+
+### QA
+
+- QA was completed on Microsoft Edge 148.0.3967.54 and Opera One 131.0.5877.24 with no failures reported in flows, downloads, hotkeys, or configuration behavior.
+- No regression warnings were observed during the final review pass for the release branch.
+
+---
+
+## [2.8.184] - 2026-05-19
+
+### 📄 Documentation
+
+- Reworked the root `README.md` into a compact repository entry point.
+- Preserved the previous long-form README as `docs/project-overview-extended.md`.
+- Added the preview image reference to the compact README.
+- Updated the documentation hub to link to the extended project overview.
+- Removed partial Chrome and Edge testing badges from README documents.
+- Restored footer badges in the compact README and replaced the `Code Atomic` badge with a modular coding badge.
+- Added `Support the Project` and `Acknowledgements` sections to the compact README.
+- Removed hardcoded current-version text from README documents; version validation now points to the GitHub Release badge, GitHub tags/releases, the root `VERSION` file, and `manifest.json`.
+- Documented the official contribution flow: feature/chore branch -> `dev` -> `main` -> tag/release.
+- Added development rules for modularity, testability, error handling, edge-case handling, performance awareness, and professional English in comments, logs, and user-facing messages.
+- Added label taxonomy requirements for Issues, Pull Requests, and Discussions.
+- Updated Pull Request, Issue Template, and Release Checklist guidance to enforce branch flow and descriptive repository labels.
+
+### 🧪 Validation
+
+- Added Node.js-based extension compliance checks for manifest validity, declared paths, version alignment, command limits, required permissions, and JavaScript syntax.
+- Added `npm run check` and `npm test` commands for contributors.
+- Added GitHub Actions workflow to run extension validation and compliance tests on PRs targeting `dev` and pushes to `dev` or `main`.
+- Added case-sensitive validation for extension script references.
+- Consolidated the extension runtime JavaScript under `scripts/` and normalized all extension script references accordingly.
+- Added the MPL license header and inline guidance comments to the validation helper for consistency with the rest of the repository.
+- Extracted shared Image Inspector download helpers into `scripts/utils.js` to reduce repetition in the background message handler without changing behavior.
+
+---
+
+## [2.08.182] - 2026-04-28
+
+### 🚀 Overview
+
+This release aligns the repository state with the published `v2.08.182` tag and keeps `main` as the stable release branch.
+
+### 🔁 Changed
+
+- Synchronized `dev` and `main` for the `v2.08.182` release flow.
+- Confirmed the release version through the root `VERSION` file and `manifest.json`.
+
+### 🧹 Maintenance
+
+- Added repository hygiene exclusions for local logs and old version folders.
+- Preserved the standard release path: feature/chore branch → `dev` → `main` → tag/release.
+
+---
+
+## [2.08.181] - 2026-03-12
+
+### 🚀 Overview
+
+This release focuses on **stability, consistency, and user feedback normalization** across all extension workflows.  
+The internal toast engine has been standardized to ensure consistent messaging, minimum visibility timing, and predictable behavior across Bulk downloads, gallery extractors, Image Inspector, and manual download flows.
+
+In addition, several runtime issues were corrected during QA validation of the new notification system.
+
+---
+
+### ✨ Added
+
+- **Configurable Toast Minimum Visible Time**
+  - New option allowing users to define how long toast notifications remain visible before replacement.
+
+- **Deferred Toast Queue**
+  - Implemented logic to prevent overlapping notifications when multiple events occur rapidly.
+
+- **Canonical MID Toast Format**
+  - Introduced standardized user feedback message format:
+  
+  ```html
+  MID: <Functionality> started
+  MID: <Functionality>: found N image(s)
+  MID: <Functionality> completed
+  ```
+
+- **Settings Peek Integration**
+  - Toast configuration values are now visible in the Settings Peek overlay.
+
+---
+
+### 🔁 Changed
+
+- **Unified User Notification System**
+  - All extension workflows now use the same toast engine implemented in `utils.js`.
+
+- **Standardized Feedback Messages**
+  - All user-facing messages follow the `MID:` prefix format.
+
+- **Consistent Naming Across Flows**
+  - Bulk download
+  - Gallery (direct links)
+  - Gallery (visual / no links)
+  - Gallery (web-linked)
+  - One-click download icon
+  - Settings peek
+
+- **Removed emoji usage in user notifications**
+  - Emojis remain only in developer logs.
+
+---
+
+### 🐛 Fixed
+
+- **Bulk Image Download crash**
+  - Fixed `downloadedTotal is not defined` runtime error in `background.js`.
+
+- **Incorrect Bulk image count**
+  - Fixed use of `validatedUrls.length` on a `Set`, replaced with `validTabs.length`.
+
+- **Visual Gallery incorrect success message**
+  - Fixed condition where success toast appeared even when `chrome.runtime.lastError` occurred.
+
+- **Toast timing inconsistency**
+  - Fixed flows that ignored the configured minimum visible time.
+
+- **Overlapping toast notifications**
+  - Fixed race condition causing multiple notifications to stack.
+
+- Fixed reliability issues in the **Web-linked Gallery extraction workflow (Alt+Shift+W)**:
+  - improved grouping logic for sequential gallery pages
+  - added fallback when similarity detection is too strict
+  - ensured consistent handoff to the background extraction process
+
+- Fixed false user-facing error message:
+  - `MID: Failed to hand off the web-linked gallery to the background process`
+  - caused by ephemeral **MV3 callback errors** during successful handoff
+
+- Fixed duplicated default initialization of `enableClipboardHotkeys` in the background settings
+
+### Improved
+
+- Background service worker now **loads and logs the setting**:
+  
+  `Toast Minimum Visible Time (ms)`
+
+  improving traceability of toast configuration during startup.
+
+- Improved internal consistency of gallery messaging and runtime validation during QA testing.
+
+### Internal
+
+- Cleanup of configuration initialization logic.
+- Minor stability improvements discovered during QA validation of **v2.08.180**.
+
+---
+
+### 🧹 Maintenance
+
+- Version bump to **v2.08.178** during toast normalization stage.
+- Version bump to **v2.08.179** after successful QA validation.
+- Code cleanup across:
+  - `imageInspector.js`
+  - `injectSaveIcon.js`
+  - `extractLinkedGallery.js`
+  - `extractVisualGallery.js`
+  - `extractWebLinkedGallery.js`
+  - `clipboardHotkeys.js`
+
+---
+
+### 📄 Documentation
+
+- Updated internal changelog to include the **toast engine normalization cycle**.
+- Improved developer logs and traceability for notification events.
+
+---
+
+## [Unreleased] - 2025-12-12
+
+### 🧩 Governance & Tooling
+
+#### Added
+- Introduced a fully standardized issue reporting system using GitHub Issue Forms (YAML) for:
+  - Bug reports
+  - Hotfixes (production-critical issues)
+  - Investigations (pre-triage analysis)
+  - Edge cases (non-blocking, context-dependent behavior)
+  - Performance & stability reports
+  - Documentation issues
+- Added dedicated Issue Forms for:
+  - Performance / Stability reporting
+  - Documentation-related issues
+- Added a centralized README for issue templates describing when to use each report type.
+
+#### Changed
+- Migrated legacy Markdown-based issue templates to structured Issue Forms where appropriate.
+- Refined the Feature Request template to improve clarity, scope definition, and alignment with project principles.
+- Normalized `.github/ISSUE_TEMPLATE/config.yml` contact links and security reporting entry.
+
+#### Removed
+- Removed deprecated Markdown issue templates after successful migration:
+  - `bug_report.md`
+  - `hotfix.md`
+  - `investigation.md`
+
+#### Notes
+- Feature requests intentionally remain Markdown-based to preserve flexibility and exploratory discussion.
+- Security vulnerabilities continue to be handled exclusively via the Security Policy and not through public issues.
+
+---
+
+## [2.08.149] - 2025-12-04
+
+### 🚀 Overview
+
+Polish and stability improvements to **Image Inspector Mode**, fixing tooltip behavior, unified icon styling, improved visibility on initial render, and correcting minor inconsistencies discovered while testing on real websites. One syntax error found in field tests was also resolved. A new edge case (`InspectorOverlayOffset`) has been documented for future treatment.
+
+### ✨ Added
+
+- Added a new documented edge case: **InspectorOverlayOffset**  
+  (overlay misalignment in responsive, nested figure layouts). Pending treatment along with other inspector edge cases.
+
+- Added guidance in README on how to inspect **Image Inspector logs** via DevTools Console, including how to filter inspector-specific events.
+
+### 🔁 Changed
+
+- Unified all **Image Inspector icons** (✖, ✚, –, ⛶, ⬅️, ➡️, 🔗, 💾, 🕵️) to follow the same hover and background color behavior used by the One-click Download icon.  
+- Ensured icons render with consistent size and contrast on initial load (no more “blank until hover”).  
+- Updated tooltips inside Image Inspector to a **custom tooltip element** using the extension color palette with proper fade-out behavior.  
+- Improved alignment and centering of inspector icons using safer layout rules (`inline-flex`, centered alignment), eliminating the 1–2 px drift reported in some layouts.  
+- README updated with revised Image Inspector documentation, visual behavior notes, tooltip usage, and clarity around Inspector logging.
+
+### 🐛 Bug Fixes
+
+- **injectSaveIcon.js**: Fixed duplicate declaration error  
+  `Uncaught SyntaxError: Identifier 'debugLogLevelCache' has already been declared`  
+  by removing redundant initialization and reusing the shared cache.
+
+- **Image Inspector**: Fixed “sticky tooltip” issue where tooltips persisted after mouse leave due to conflicting lifecycle events inside Shadow DOM.
+
+- **Image Inspector**: Fixed missing icon visibility on initial render (icons appearing white until hover).
+
+- **Image Inspector**: Corrected minor positional drift in Inspector toolbar icons due to nested absolute-position stacking.
+
+### 📄 Documentation
+
+- Added new edge case: **InspectorOverlayOffset**, grouped with pending inspector edge cases (`NestedFigureResponsiveImg` and `DirectImageOverlayPosition`).  
+- Expanded Image Inspector explanation in README:  
+  - Icon behavior & sizing  
+  - Tooltip improvements  
+  - How to view inspector-level logs via DevTools  
+  - Prefix/Suffix persistence note when reloading configuration via Peek Settings
+
+### 🧹 Maintenance
+
+- Removed redundant `mouseleave` listeners in `injectSaveIcon.js`.  
+- Simplified icon hover logic across inspector and manual flows, improving atomicity and reducing DOM churn.  
+- Defensive default handling for `allowExtendedImageUrls` to prevent `ReferenceError` in content scripts.  
+- Cleaned small internal comments and aligned variable naming consistency in inspector helpers.
+
+---
+
+## [2.08.149] - 2025-01-28
+
+All notable changes between **2.08.128** and **2.08.149** are listed here.
+
+### ✨ Added
+
+- **Image Inspector Mode** (F1–F3.1c):  
+  Standalone image inspection layer activated with **Ctrl+Shift+M**, providing a non-intrusive, client-side way to inspect, preview, zoom, navigate and save single images directly from any webpage.
+- **🕵️ Hover Overlay**:  
+  Lightweight, dynamic overlay over valid images using event delegation. Zero layout shifts.
+- **Inspector Panel (Peek-Styled)**:  
+  Right-docked panel built using Shadow DOM, matching the Peek Settings UI (colors, spacing, fonts, border-radius).
+- **Preview Frame (220px)**:  
+  Includes ✚ Zoom In, – Zoom Out, and **⛶ Original Size** reset button with drag-to-pan support.
+- **Image Navigation**:  
+  Added **⬅️ Previous** and **➡️ Next** to cycle through all images in the page.  
+  Updates preview, metadata and developer mode dynamically.
+- **Dynamic Metadata & Developer Refresh**:  
+  Structured two-column layout for displaying image dimensions, MIME, URL, description, title, and node attributes.
+- **Dedicated Save Flow** (`imageInspectorSaveImage`):  
+  Inspector now saves using its own background action with independent success/error handling.
+- **User Feedback Integration**:  
+  All success/error/info messages routed through `showUserMsgSafe()` and respect user preference.
+
+---
+
+### 🔁 Changed
+
+- **Panel Layout**:  
+  Sections reordered to: **Preview → Visible Metadata → Developer** (if enabled).
+- **Button Placement (UX)**:  
+  Prev/Next buttons moved next to **✚ / – / ⛶** to unify all visual controls in one row.
+- **Actions Row Simplified**:  
+  Now includes only: **🔗 Open full image** and **💾 Save image**.
+- **Save Logic Separation**:  
+  Removed legacy use of `manualDownloadImage`/`downloadImage` from Inspector and replaced with dedicated action.
+- **Logging Consistency**:  
+  All console output uses `logDebug(level, ...)` and respects global `debugLogLevel`.
+
+---
+
+### 🐛 Fixed
+
+- **False "Could not start download" error**:  
+  Correct handling of MV3 `"message port closed"` behavior; Inspector now treats it as silent success when appropriate.
+- **Panel close behavior**:  
+  Inspector panel no longer attempts to close tabs; tab shutdown is now handled exclusively in background.js.
+- **Navigation safety**:  
+  Reset zoom automatically on image change via `zoomResetBtn.click()`.
+
+---
+
+### 🧹 Maintenance
+
+- **Cleanup on disable**:  
+  `teardownImageInspector()` fully clears DOM overlays, listeners, shadow roots and cursor changes.
+- **Option Live Sync**:  
+  Inspector listens for changes to: enabled state, dev mode, close-on-save, feedback messages and debug level.
+- **Privacy rules enforced**:  
+  Local/blob/data URLs are hidden in metadata for security.
+
+---
+
+### 📄 Documentation
+
+- Added detailed developer notes related to:
+  - Image Inspector Mode lifecycle (activation, overlay, panel).
+  - Zoom/pan behavior and boundaries.
+  - Navigation system and metadata refresh logic.
+  - Known edge cases:
+    - **NestedFigureResponsiveImg**
+    - **DirectImageOverlayPosition**
+
+---
+
+## [Unreleased] - 2015-09-19
+
+### Added
+
+- **Docs/Templates:** Added `.github/ISSUE_TEMPLATE/hotfix.md` for production hotfix tracking.
+- **Docs/Templates:** Added `.github/ISSUE_TEMPLATE/release_checklist.md` to standardize release validation steps.
+
+### Changed
+
+- **Docs/Templates:** Updated `.github/ISSUE_TEMPLATE/feature_request.md` with improved structure and clarity.
+=======
+>>>>>>> origin/main
 
 ---
 

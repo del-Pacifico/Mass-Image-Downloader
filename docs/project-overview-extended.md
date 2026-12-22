@@ -33,6 +33,8 @@
   - [🌐 Real-World Site Compatibility (QA Validated)](#-real-world-site-compatibility-qa-validated)
   - [📚 Documentation](#-documentation)
   - [🔥 Release Highlights](#-release-highlights)
+    - [🛠️ Bug Fixes](#️-bug-fixes)
+    - [🧪 QA \& Governance](#-qa--governance)
   - [✨ Features](#-features)
   - [🔔 User Notifications](#-user-notifications)
     - [Standard Message Pattern](#standard-message-pattern)
@@ -208,47 +210,21 @@ From there, you can access:
 
 ## 🔥 Release Highlights
 
-This release is focused on **reliability, precision, and stability** across both manual and automated extraction workflows. It makes the Image Inspector work correctly on complex responsive layouts, improves how Web-Linked Galleries are grouped and communicated to the user, hardens the One-click Download Icon against false positives and duplicate injections, and delivers a broad internal-hardening and documentation-alignment pass — all while preserving the extension's explicit, user-triggered execution model.
+### 🛠️ Bug Fixes
 
-**🕵️ Image Inspector: spatial fallback for complex layouts**
-Improved Image Inspector reliability on complex responsive layouts by adding a bounded spatial fallback that correctly detects images inside non-standard DOM wrappers (e.g., `<figure>` blocks, styled-component grids, carousels, and nested layout containers). This restores hover detection on galleries that previously never triggered the inspector overlay.
+**📏 Range validation for `minWidth`/`minHeight`**  
+Added strict 1-10000 range validation for image size filters. Values outside this range are now rejected at the validation layer, preventing silent failures and ensuring consistent behavior across all extraction flows. ([#101](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/101))
 
-**🕵️ Image Inspector: overlay lifecycle safety**
-Strengthened Image Inspector lifecycle safety with automatic overlay teardown in three scenarios: window focus loss, browser-throttled mouse events, and manual hotkey toggle-off. This prevents orphaned overlays and stale listeners across all teardown paths.
+**⚙️ Settings sync for download concurrency and format flags**  
+Fixed two critical settings sync defects: (1) Added missing `downloadLimit` input to Options UI, restoring Performance Presets functionality for download concurrency. (2) Added six format flags (`allowJPG`, `allowPNG`, `allowWEBP`, `allowAVIF`, `allowBMP`, `allowGIF`) to `storage.onChanged` listener, so format toggles now apply immediately instead of taking up to 60s. ([#99](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/99), [#100](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/100))
 
-**🔗 Web-Linked Galleries: numeric-slug sequence recognition**
-Enhanced Web-Linked Gallery grouping accuracy so galleries whose detail pages are named strictly with numbers (e.g., `00.html`, `01.html` … `14.html`) are now correctly recognized as a single structural sequence instead of being split or rejected.
+**🌐 Generic URL unwrapping for wrapped-image support**  
+Added generic URL unwrapping logic to `normalizeImageUrl()` that extracts the inner `url=` query parameter when `allowWrappedImageUrls` is enabled. This fulfills the v2.8.185 promise of consistent wrapped-URL normalization across all download flows (Bulk, One-click, manual), fixing Reddit wrapped-media URLs and any other site using the `?url=<image>` pattern. ([#118](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/118))
 
-**🖱️ One-click Download Icon: injection race-condition hardening**
-Hardened the One-click Download Icon against double-injection race conditions on heavy or highly dynamic pages by wrapping the injection logic in an IIFE with an early-exit guard.
+### 🧪 QA & Governance
 
-**🖱️ One-click Download Icon: refined multi-factor scoring**
-Refined the One-click Download Icon multi-factor scoring heuristic with graduated penalties for affiliate links and advertisement containers:
-−80% when all three risk signals are present (affiliate link, ad container, suspicious aspect/position)
-−50% when two signals are present
-−30% when one signal is present
-This significantly reduces the chance of the icon anchoring to sponsor thumbnails or ad banners instead of the main content image.
-
-**🔗 Web-Linked Galleries: phase-aware feedback sequence**
-Improved the Web-Linked Gallery user-feedback toast sequence with distinct, phase-aware messages (start → candidates found → opening pages → completion), ensuring fast initial feedback even when page scanning takes several seconds.
-
-**⚙️ Internal: shared utility layer hardening (MV3)**
-Audited and hardened the shared utility layer (`utils.js`) for MV3 service worker stability:
-
-- Unified export styles and removed dead code
-- Bounded memory usage (e.g., capping the `closedTabs` tracking Set)
-- Added range validation (1–10000) for minimum image dimensions in the config cache
-- Sanitized custom folder paths to prevent invalid filesystem characters
-- Synchronized image format toggles with live `chrome.storage.onChanged` events to eliminate stale-cache windows
-- Documented the intentionally divergent `calculatePathSimilarity` implementations used by direct-link vs. web-linked gallery flows
-
-**📑 Documentation: full set alignment and QA coverage**
-Expanded and aligned the full documentation set:
-
-- `User Manual`, `Technical User Manual`, `Configuration Guides`, `Advanced Manual`, `Hotkey Policy`, and `Extended Project Overview` are now cross-consistent and reflect current behavior
-- Browser QA coverage explicitly documented for `Brave` (primary), `Microsoft Edge`, `Opera One`, and `Vivaldi`
-- *Google Chrome* explicitly marked as **not validated** by the project QA process
-- Browser-level shortcut conflicts or restrictions documented as potentially requiring manual configuration
+**✅ QA table checkbox validation**  
+Fixed QA agent to require marked checkboxes (`[x]`) for all 4 browsers in Level C PRs. Previously accepted unmarked checkboxes (`[ ]`) as evidence, causing false-positive "Full QA Table found" for PRs with incomplete browser validation.
 
 **Applies to**: latest stable release from the `main` branch
 **Version source**: root `VERSION` file and `manifest.json`
@@ -296,9 +272,9 @@ Expanded and aligned the full documentation set:
   > Perfect for single-image review, debugging, and high-precision workflows.
 
 - 📶 **Throughput & pacing for galleries**
- 
+
   - **Max images per second** — smooths extraction on heavy pages to avoid site throttling and CPU spikes.
- 
+
   > Start with 2–3 and increase gradually. If a site is strict, lower it.
 
 - 🔄️ **Concurrency (open-tab fan-out)**
