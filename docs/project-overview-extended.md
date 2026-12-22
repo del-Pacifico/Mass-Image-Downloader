@@ -272,9 +272,9 @@ Fixed QA agent to require marked checkboxes (`[x]`) for all 4 browsers in Level 
   > Perfect for single-image review, debugging, and high-precision workflows.
 
 - 📶 **Throughput & pacing for galleries**
- 
+
   - **Max images per second** — smooths extraction on heavy pages to avoid site throttling and CPU spikes.
- 
+
   > Start with 2–3 and increase gradually. If a site is strict, lower it.
 
 - 🔄️ **Concurrency (open-tab fan-out)**

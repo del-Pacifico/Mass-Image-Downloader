@@ -532,6 +532,7 @@ All notable changes between **2.08.128** and **2.08.149** are listed here.
 ### Changed
 
 - **Docs/Templates:** Updated `.github/ISSUE_TEMPLATE/feature_request.md` with improved structure and clarity.
+<<<<<<< HEAD
 
 ---
 
@@ -981,6 +982,8 @@ All notable changes between **2.08.128** and **2.08.149** are listed here.
 ### Changed
 
 - **Docs/Templates:** Updated `.github/ISSUE_TEMPLATE/feature_request.md` with improved structure and clarity.
+=======
+>>>>>>> origin/main
 
 ---
 

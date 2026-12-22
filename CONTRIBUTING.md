@@ -383,9 +383,14 @@ sequenceDiagram
     GHRelease-->>Dev: Release published 🎉
 ```
 
-**Phase notes:**
-|
-
+| Phase | Description |
+|-|-|
+| 1 | Developer clones from main and syncs with dev |
+| 2 | Work in isolated branch with local tests (`npm run check`, `npm test`) |
+| 3 | PR to `dev` with CI validation and Code Owner review |
+| 4 | Version bump, CHANGELOG, and Release Highlights on `dev` |
+| 5 | Release branch created from `dev`, merged to `main` via PR |
+| 6 | Tag created on merge commit, GitHub Release published |
 
 ### 🗓️ Release Planning
 
