@@ -5,7 +5,7 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 
 ---
 
-## [Unreleased] 2025-12-03
+## [2.8.188] - 2026-12-22
 
 ### Maintenance
 
