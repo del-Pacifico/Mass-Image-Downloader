@@ -5,6 +5,14 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- *(Pending v2.8.189 Web-linked Gallery epic additions)*
+
+---
+
 ## [2.8.188] - 2026-12-22
 
 ### Maintenance
@@ -362,40 +370,6 @@ In addition, several runtime issues were corrected during QA validation of the n
 
 ---
 
-## [Unreleased] - 2025-12-12
-
-### 🧩 Governance & Tooling
-
-#### Added
-- Introduced a fully standardized issue reporting system using GitHub Issue Forms (YAML) for:
-  - Bug reports
-  - Hotfixes (production-critical issues)
-  - Investigations (pre-triage analysis)
-  - Edge cases (non-blocking, context-dependent behavior)
-  - Performance & stability reports
-  - Documentation issues
-- Added dedicated Issue Forms for:
-  - Performance / Stability reporting
-  - Documentation-related issues
-- Added a centralized README for issue templates describing when to use each report type.
-
-#### Changed
-- Migrated legacy Markdown-based issue templates to structured Issue Forms where appropriate.
-- Refined the Feature Request template to improve clarity, scope definition, and alignment with project principles.
-- Normalized `.github/ISSUE_TEMPLATE/config.yml` contact links and security reporting entry.
-
-#### Removed
-- Removed deprecated Markdown issue templates after successful migration:
-  - `bug_report.md`
-  - `hotfix.md`
-  - `investigation.md`
-
-#### Notes
-- Feature requests intentionally remain Markdown-based to preserve flexibility and exploratory discussion.
-- Security vulnerabilities continue to be handled exclusively via the Security Policy and not through public issues.
-
----
-
 ## [2.08.149] - 2025-12-04
 
 ### 🚀 Overview
@@ -519,96 +493,6 @@ All notable changes between **2.08.128** and **2.08.149** are listed here.
   - Known edge cases:
     - **NestedFigureResponsiveImg**
     - **DirectImageOverlayPosition**
-
----
-
-## [Unreleased] - 2015-09-19
-
-### Added
-
-- **Docs/Templates:** Added `.github/ISSUE_TEMPLATE/hotfix.md` for production hotfix tracking.
-- **Docs/Templates:** Added `.github/ISSUE_TEMPLATE/release_checklist.md` to standardize release validation steps.
-
-### Changed
-
-- **Docs/Templates:** Updated `.github/ISSUE_TEMPLATE/feature_request.md` with improved structure and clarity.
-
----
-
-## [Unreleased]
-
-### Fixed
-
-- Improved Image Inspector hover target resolution for sites whose hover target is a wrapper element instead of the image itself, such as styled-components grids (500px), carousel containers, and nested layout wrappers. A bounded spatial fallback now matches the pointer position against candidate images within the hovered subtree only, preserving the existing direct-target and wrapper-resolution paths while keeping the scan bounded and free of site-specific selectors. This restores the hover overlay on galleries that previously never triggered the inspector, in line with the project's global-scope fix rules. ([#77](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/77))
-
-- Prevented orphaned Image Inspector overlays from remaining on screen when the window loses focus, when mouse events are throttled, or when the user manually toggles the Inspector off via hotkey (`Ctrl+Shift+M`). The teardown logic now explicitly clears any active overlay in all three scenarios, ensuring a clean DOM state and preventing ghost panels. ([#77](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/77))
-
-- Fixed the user‑feedback toast sequence for Web‑linked Gallery. The flow now shows distinct messages for each phase: start, candidates found, opening pages, and completion. This resolves duplicate and missing toast notifications. ([#78](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/78))
-
-- Moved the initial toast notification for Web‑linked Gallery to the content script to ensure immediate user feedback, even when the page scan takes several seconds. This aligns the flow with the behavior of other gallery extraction flows. ([#78](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/78))
-
-- Prevented `Uncaught SyntaxError: Identifier 'debugLogLevelCache' has already been declared` and similar errors on direct image pages by wrapping the entire `injectSaveIcon.js` script in an IIFE with a guard flag. The script now runs only once per tab, eliminating all global declarations and avoiding re‑declaration issues when the script is injected multiple times (e.g., due to retries or repeated hotkey presses). ([#78](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/78))
-
-- Prevented `Uncaught SyntaxError: Identifier 'SUPPORTED_IMAGE_EXTENSIONS' has already been declared` on direct image pages by adding a guard... ([#78](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/78))
-
-- Web‑linked gallery now correctly groups pages with purely numeric slugs (e.g., `00.html` … `14.html`). The `normalizeGallerySlug()` helper returns a fixed token (`"numeric"`) when the normalized base is empty and the original slug consists only of digits, allowing `isSameGalleryStructure` to recognise all numeric‑only pages as part of the same sequence. This resolves the "No dominant image group found" error and restores the expected tab‑opening flow. ([#73](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/73))
-
-- One‑click save icon now uses a multi‑factor scoring heuristic to prioritise the main gallery image over advertisement thumbnails. The selection logic considers displayed size (`offsetWidth × offsetHeight`), main content containers, ad containers, affiliate link patterns, aspect ratio, and DOM position. Affiliate links are penalised with a graduated penalty (−80% for all three conditions, −50% for two, −30% for one). This resolves the issue where the icon was incorrectly placed on high‑resolution advertisement thumbnails displayed at small sizes. ([#74](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/74))- Fixed the orphaned Image Inspector overlay so the inspector icon no longer remains floating after opening an image in a new tab and closing the panel. The `mouseover` handler is registered only while the Inspector is active, and the overlay is now torn down deterministically on window blur, inspector panel close, and hotkey toggle-off (`Ctrl+Shift+M`), eliminating orphaned overlays and stale listeners across all three teardown paths. ([#77](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/77))
-
-- Fixed Image Inspector hover detection on targets that are not `<img>` nodes by adding a bounded spatial fallback in `findValidImgFromEvent()`, limited to the hovered subtree and subject to the configured minimum-size rules. Wrapper and anchor hover targets (e.g., grid links on 500px, Wikimedia Commons, and gallery aggregators) now resolve to their nested image without leaking detection outside the hovered subtree. ([#77](https://github.com/del-Pacifico/Mass-Image-Downloader/issues/77))
-
-### Added
-
-- **Question issue template** – Added `.github/ISSUE_TEMPLATE/question.yml` (GitHub Issue Form) providing a structured `[Question]` channel for support requests and open questions, completing the issue template set (Bug, Hotfix, Investigation, Edge Case, Feature Request, Documentation, Question).
-
-- **Project Philosophy** – Added a dedicated `docs/philosophy.md` document and a corresponding section in the root `README.md` to articulate the core principles guiding the project: reliability, user control, performance, security, transparency, quality, and open collaboration.
-
-### Documentation
-
-- Updated `CONTRIBUTING.md`: comprehensive update adding TOC, pre-requisites, project philosophy, repository structure, team roles, branch/commit conventions, security reporting, release process, and license header standards.
-
-- Updated `CONTRIBUTING.md`: Added the **🎯 Minimal Technical Footprint (Zero Over-Engineering)** and **🌍 Global Scope Fixes (80/20 Rule)** sections to enforce performance-first, scoped, and maintainable solutions in future PRs.
-
-- Enhanced `CONTRIBUTING.md` with clear guidance on the Discussion → Issue flow, a dedicated Edge Cases section, stronger Pull Request requirements (must reference an Issue or Discussion), a Pull Request Review Process section, and developer responsibilities for AI‑assisted contributions. The incremental commit discipline and local validation reporting are now also clarified. 
-
----
-
-## [2.8.186] - 2026-06-02
-
-### Fixed
-
-- Added conditional state rehydration for long-lived tabs so settings-dependent actions can recover stale or incomplete cached settings without requiring a page refresh.
-- Hardened download naming and path generation so Bulk, manual download, Image Inspector saves, and gallery downloads refresh naming/folder settings only when the local snapshot is stale or incomplete.
-- Improved hotkey-driven content script reliability for Clipboard Hotkeys, Settings Peek, and Image Inspector by validating local settings before executing cached-state-dependent actions.
-- Improved Clipboard Hotkeys recovery after extension reloads so invalidated prefix/suffix hotkey attempts show refresh guidance before settings rehydration or clipboard access.
-- Added clearer recovery handling for One-click settings load failures when the extension runtime context has changed.
-- Added fallback toast rendering from the background service worker when long-lived tabs no longer have an active content-script message receiver after extension reloads.
-- Improved Settings Peek recovery after extension reloads by releasing stale hotkey listeners, avoiding false "opened" logs, and logging/showing a clear refresh-needed message when the page-side runtime context is invalidated.
-- Standardized user-feedback toast logging so visible messages are recorded with the final rendered text across shared utilities, Options, popup, Image Inspector, gallery extractors, Settings Peek, and One-click flows.
-- Replaced Settings Peek clipboard-based JSON copy with an Open Settings JSON action that avoids page-level Clipboard API permission-policy blocks.
-- Aligned One-click success toast styling with the documented project feedback palette.
-- Added bounded retry backoff for automatic One-click icon injection in newly opened Web-linked Gallery tabs when Chromium reports that the main frame is not ready yet.
-- Improved Image Inspector recovery after extension reloads by showing a refresh-needed message on invalidated save attempts and by preferring linked full-size image URLs over rendered thumbnails when opening or saving from the panel.
-- Improved Web-linked Gallery and Settings Peek hotkey recovery after extension reloads so invalidated page-side handlers show repeatable refresh-needed feedback instead of failing silently or only logging to the console.
-- Suppressed stale Settings Peek hotkey recovery toasts when a newer valid Settings Peek instance is already active in the same tab after popup-driven reinjection.
-- Aligned Settings Peek recovery toasts with the shared in-page toast channel so rapid recovery messages respect the user-configured minimum visible time without overlapping.
-- Documented the browser QA baseline in the contribution guide and moved browser-specific shortcut behavior to the hotkeys documentation.
-- Added Vivaldi to the documented browser QA coverage and header badges after successful QA coverage for the current test pass.
-- Documented why MV3 extension reloads can affect long-lived tabs differently depending on whether a workflow is background-owned or page-side content-script-owned.
-- Aligned documentation H1 titles with the project documentation naming standard.
-- Aligned the root README H1 with the project documentation naming standard.
-- Added MV3 runtime resilience rules to the contribution guide for future content-script, hotkey, background handoff, and long-lived tab work.
-- Added bugfix scope discipline rules to the contribution guide so corrective work remains focused on the confirmed defect and avoids unrelated flow changes.
-- Refined contribution code standards and development rules to clarify scope discipline, logging, recovery paths, business-rule preservation, documentation updates, and local validation expectations.
-- Added the documentation title standard to the contribution guide and aligned root documents, manuals, and GitHub templates with the project-name-first heading convention.
-- Added UI feedback and visual standards to the contribution guide, including the project palette for toasts, buttons, panels, tables, and tooltips.
-- Clarified the contribution guide flows for bug reports and feature suggestions so users prepare evidence, scope, and the right channel before selecting an issue form.
-- Added Codex CLI to the AI-assisted contribution tools list.
-
-### Validation
-
-- Confirmed extension compliance with `npm run check`.
-- Confirmed automated tests with `npm test`.
 
 ---
 
@@ -811,40 +695,6 @@ In addition, several runtime issues were corrected during QA validation of the n
 
 ---
 
-## [Unreleased] - 2025-12-12
-
-### 🧩 Governance & Tooling
-
-#### Added
-- Introduced a fully standardized issue reporting system using GitHub Issue Forms (YAML) for:
-  - Bug reports
-  - Hotfixes (production-critical issues)
-  - Investigations (pre-triage analysis)
-  - Edge cases (non-blocking, context-dependent behavior)
-  - Performance & stability reports
-  - Documentation issues
-- Added dedicated Issue Forms for:
-  - Performance / Stability reporting
-  - Documentation-related issues
-- Added a centralized README for issue templates describing when to use each report type.
-
-#### Changed
-- Migrated legacy Markdown-based issue templates to structured Issue Forms where appropriate.
-- Refined the Feature Request template to improve clarity, scope definition, and alignment with project principles.
-- Normalized `.github/ISSUE_TEMPLATE/config.yml` contact links and security reporting entry.
-
-#### Removed
-- Removed deprecated Markdown issue templates after successful migration:
-  - `bug_report.md`
-  - `hotfix.md`
-  - `investigation.md`
-
-#### Notes
-- Feature requests intentionally remain Markdown-based to preserve flexibility and exploratory discussion.
-- Security vulnerabilities continue to be handled exclusively via the Security Policy and not through public issues.
-
----
-
 ## [2.08.149] - 2025-12-04
 
 ### 🚀 Overview
@@ -968,19 +818,6 @@ All notable changes between **2.08.128** and **2.08.149** are listed here.
   - Known edge cases:
     - **NestedFigureResponsiveImg**
     - **DirectImageOverlayPosition**
-
----
-
-## [Unreleased] - 2015-09-19
-
-### Added
-
-- **Docs/Templates:** Added `.github/ISSUE_TEMPLATE/hotfix.md` for production hotfix tracking.
-- **Docs/Templates:** Added `.github/ISSUE_TEMPLATE/release_checklist.md` to standardize release validation steps.
-
-### Changed
-
-- **Docs/Templates:** Updated `.github/ISSUE_TEMPLATE/feature_request.md` with improved structure and clarity.
 
 ---
 
