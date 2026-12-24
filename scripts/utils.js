@@ -1136,7 +1136,7 @@
      * @param {string} url - Absolute image URL to inspect.
      * @returns {Promise<boolean>} True when the URL matches an enabled image format.
      */
-    async function isAllowedImageFormat(url) {
+    function isAllowedImageFormat(url) {
         try {
             const { pathname, lastSegment, extension, hasPathExtension, hasExtendedSuffix } = getImageUrlParts(url);
             const allowedExts = getAllowedImageExtensions();
