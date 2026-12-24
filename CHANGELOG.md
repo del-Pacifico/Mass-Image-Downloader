@@ -5,6 +5,17 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **Web-linked Gallery:** Filter non-gallery candidates to prevent irrelevant tab opening (#112, #113, #114, #116)
+  - Added `isInvalidGalleryCandidate()` helper to reject search pages (`/search/`, `/category/`), user profiles (`/@user`), affiliate redirects (`/r/`), and avatar CDN patterns during candidate admission phase
+  - Prevents dominant-group-of-noise defect on Pexels, Shutterstock, Unsplash, and Reddit
+  - Closes discussion #90 with architectural decision: filter at admission rather than grouping phase
+
+---
+
 ## [2.8.188] - 2026-12-22
 
 ### Maintenance
@@ -971,12 +982,6 @@ All notable changes between **2.08.128** and **2.08.149** are listed here.
 
 ---
 
-## [Unreleased] - 2015-09-19
-
-### Added
-
-- **Docs/Templates:** Added `.github/ISSUE_TEMPLATE/hotfix.md` for production hotfix tracking.
-- **Docs/Templates:** Added `.github/ISSUE_TEMPLATE/release_checklist.md` to standardize release validation steps.
 
 ### Changed
 

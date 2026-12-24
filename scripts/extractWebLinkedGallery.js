@@ -553,6 +553,49 @@
     }
 
     /**
+     * Validates if a URL or image source matches known non-gallery patterns.
+     * Implements the 80/20 rule to filter out search pages, profiles, affiliates, and decorative avatars.
+     * @param {string} href - The resolved href of the anchor.
+     * @param {string} imgSrc - The src of the thumbnail image.
+     * @returns {boolean} True if the candidate should be REJECTED, false if valid.
+     */
+    function isInvalidGalleryCandidate(href, imgSrc) {
+        try {
+            const lowerHref = href.toLowerCase();
+            const lowerImgSrc = (imgSrc || "").toLowerCase();
+
+            // 1. Reject known non-gallery path patterns (Issues #112, #114)
+            // Covers /search/, /category/, /tag/, /explore/, /collections/
+            if (/(?:^|\/)(search|category|tag|explore|collections)(?:\/|$)/i.test(lowerHref)) {
+                return true;
+            }
+
+            // 2. Reject affiliate redirect patterns (Issue #114)
+            // e.g., pexels.com/r/eyJ... or short /r/ paths that are not Reddit comments
+            if (/\/r\/[a-zA-Z0-9]+$/i.test(lowerHref) || /\/r\/eyJ/i.test(lowerHref)) {
+                return true;
+            }
+
+            // 3. Reject user profile patterns (Issue #113, #116)
+            // e.g., unsplash.com/@username or reddit.com/user/username
+            if (/(?:^|\/)(@|user\/)[a-zA-Z0-9_-]+/i.test(lowerHref)) {
+                return true;
+            }
+
+            // 4. Reject decorative/default avatars and icons (Issue #116)
+            // e.g., redditstatic.com/avatars/defaults/v2/avatar_default_*.png
+            if (/avatar_default_|profileicon_|communityicon_/i.test(lowerImgSrc)) {
+                return true;
+            }
+
+            return false;
+        } catch (err) {
+            logDebug(2, `⚠️ Error in isInvalidGalleryCandidate: ${err.message}`);
+            return false; // Fail open: if validation fails, let existing logic handle it
+        }
+    }
+
+    /**
      * Runs the gallery detection process.
      * @param {number} threshold - Similarity threshold (30–100).
      * @returns {Promise<void>}
@@ -585,7 +628,6 @@
 
             logDebug(2, "🔍 BEGIN: Candidate detection and normalization...");
 
-
             // 🛠️ Normalize and validate each <a> tag
             // Loop through each anchor to process its href and <img> tag
             // 🖼️ Find the <img> tag inside the <a>
@@ -615,8 +657,17 @@
                         continue; // do not abort whole detection, just skip this anchor
                     }
 
-                    // 🖼️ Find the <img> tag inside the <a>
+                    // 🖼️ Find the <img> tag inside the <a> FIRST
+                    // Required here because isInvalidGalleryCandidate needs img.src for avatar filtering (Issue #116)
                     const img = anchor.querySelector("img");
+
+                    // ✅ Skip known non-gallery patterns (search, profiles, affiliates, avatars)
+                    // Implements the 80/20 rule to filter out noise before grouping.
+                    if (isInvalidGalleryCandidate(resolvedHref, img ? img.src : "")) {
+                        logDebug(2, `⛔ Skipped <a>: Invalid gallery candidate pattern detected.`);
+                        cntDecorative++; 
+                        continue;
+                    }
 
                     logDebug(3, "");
                     logDebug(2, `🔍 <a> tag href: ${href || "?"}`);
@@ -664,6 +715,7 @@
                             img.getAttribute("data-lazy-src") ||
                             img.getAttribute("data-original");
 
+                        // If a lazy source is found, attempt to use it
                         if (lazySrc) {
                             try {
                                 // Normalize relative lazySrc against document location
@@ -709,6 +761,7 @@
                             const lastSegment = pathname.split("/").pop();
                             ext = (lastSegment.includes(".") ? lastSegment.split(".").pop() : "").toLowerCase();
 
+                            // Log the detected extension for debugging
                             if (!ext) {
                                 logDebug(2, `⛔ No extension detected in thumbnail: ${img.src}`);
                             }
@@ -761,27 +814,21 @@
             // Promote diagnostics to level 1 so users always see why nothing happened
             logDebug(1, `📊 Diagnostics → accepted: ${cntAccepted}, invalidHref: ${cntInvalidHref}, external: ${cntExternal}, notHtml: ${cntNotHtml}, decorative: ${cntDecorative}`);
 
-            // 🚦 If no web-linked <a><img> images found → fall back to Visual Gallery mode
+            // 🚦 If no web-linked <a><img> images found after filtering → abort cleanly
             if (results.length === 0) {
                 try {
-                    logDebug(1, "⛔ No <a><img> gallery links detected. Falling back to Visual Gallery mode.");
-                    showUserMessage('Web-linked gallery found no valid candidates. Falling back to "Visual gallery (no links)".', "error");
-
-                    // 🔁 Ask background to trigger Visual Gallery flow
-                    try {
-                        chrome.runtime.sendMessage({ action: "extractVisualGallery" }, () => {
-                            logDebug(1, "📨 Fallback request sent to background: extractVisualGallery");
-                        });
-                    } catch (fallbackErr) {
-                        logDebug(1, `❌ Failed to request Visual Gallery fallback: ${fallbackErr.message}`);
-                    }
-
+                    logDebug(1, "⛔ No valid <a><img> gallery links detected after filtering. Aborting flow.");
+                    showUserMessage("MID: No valid linked gallery candidates found.", "error");
+                    
+                    // 🔚 Block this script's execution. 
+                    // Note: We do NOT attempt the Visual Gallery fallback here. 
+                    // That handoff is currently broken (Issue #125, scheduled for v2.8.191) 
+                    // and attempting it causes background script errors. 
+                    // Users needing visual extraction should use the dedicated Visual Gallery feature.
+                    return;
                 } catch (validationError) {
                     logDebug(1, `⚠️ Cleanup error: ${validationError.message}`);
                     logDebug(2, `🐛 Stack trace: ${validationError.stack}`);
-                } finally {
-                    // 🔚 Block this script's execution (handover to visual mode)
-                    return;
                 }
             }
 
