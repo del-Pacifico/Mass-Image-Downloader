@@ -29,7 +29,9 @@
         minHeight: 600,
         filenameMode: "none",
         prefix: "",
-        suffix: ""
+        suffix: "",
+        downloadFolder: "default",
+        customFolderPath: ""
     };
 
     const CONFIG_CACHE_STALE_MS = 60000;
@@ -306,6 +308,7 @@
     }
 
     // 🧠 Track closed tabs to prevent double-closure
+    const CLOSED_TABS_MAX_SIZE = 500;
     const closedTabs = new Set();
 
     logDebug(1, '⚡ Utility script loaded.');
@@ -642,12 +645,14 @@
      * It also handles errors and logs the status to the console for debugging purposes.
      */
     function closeTabSafely(tabId, callback) {
+        // Check if the tab ID is already in the closedTabs Set
         if (closedTabs.has(tabId)) {
             logDebug(2, `🟡 Tab ID ${tabId} is already closed. Skipping.`);
             if (typeof callback === 'function') callback();
             return;
         }
     
+        // Check if the tab still exists before attempting to close it
         chrome.tabs.get(tabId, (tab) => {
             if (chrome.runtime.lastError) {
                 logDebug(1, `📛 Tab ID ${tabId} no longer exists.`);
@@ -655,13 +660,21 @@
                 return;
             }
     
+            // Attempt to close the tab
             chrome.tabs.remove(tabId, () => {
+                // Log the result of the tab closure attempt
                 if (chrome.runtime.lastError) {
                     logDebug(1,`❌ Failed to close tab ${tabId}: ${chrome.runtime.lastError.message}`);
                 } else {
                     logDebug(2, `💥 Tab ID ${tabId} closed successfully.`);
                     closedTabs.add(tabId);
+                    // Evict oldest entry if the Set exceeds the cap
+                    if (closedTabs.size > CLOSED_TABS_MAX_SIZE) {
+                        const oldest = closedTabs.values().next().value;
+                        closedTabs.delete(oldest);
+                    }
                 }
+                // 
                 if (typeof callback === 'function') callback();
             });
         });
