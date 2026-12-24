@@ -27,7 +27,7 @@
         setBadgeFinished,
         closeTabSafely,
         logDebug,
-        calculatePathSimilarity,
+        calculateSimplePathSimilarity,
         generateFilename,
         normalizeImageUrl,
         splitUrlFileName,
@@ -2375,7 +2375,7 @@ async function handleExtractLinkedGallery(message, sendResponse) {
 
             for (let i = 0; i < images.length; i++) {
                 for (let j = i + 1; j < images.length; j++) {
-                    const similarity = calculatePathSimilarity(images[i], images[j]);
+                    const similarity = calculateSimplePathSimilarity(images[i], images[j]);
                     logDebug(2, `🕵 Similarity between image ${i} and ${j}: ${similarity}%`);
 
                     // 🧠 Check if similarity meets the threshold

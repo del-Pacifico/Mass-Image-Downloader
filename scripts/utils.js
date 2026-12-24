@@ -690,7 +690,7 @@
      * It splits the URLs into segments using '/' as a delimiter and counts the number of matching segments.
      * It returns the similarity percentage based on the total number of segments in the longer path.
      */
-    function calculatePathSimilarity(url1, url2) {
+    function calculateSimplePathSimilarity(url1, url2) {
         try {
             const path1 = new URL(url1).pathname.split('/');
             const path2 = new URL(url2).pathname.split('/');
@@ -1207,8 +1207,8 @@
         logDebug,
         updateBadge,
         setBadgeProcessing,
-        setBadgeFinished,
-        calculatePathSimilarity,
+        setBadgeFinished, 
+        calculateSimplePathSimilarity,
         generateFilename,
         normalizeImageUrl,
         splitUrlFileName,
