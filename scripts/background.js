@@ -1885,7 +1885,7 @@ async function handleBulkDownload(message, sendResponse) {
                     logDebug(3, `🟢 Validating original URL for image: ${urlForValidation}`);
                 }
 
-                const isDirectImage = await isDirectImageUrl(urlForValidation);
+                const isDirectImage = isDirectImageUrl(urlForValidation);
                 if (!isDirectImage) {
                     logDebug(2, `😒 Not an allowed image format!`);
                     logDebug(2, '⏩ Skipping this tab...');
@@ -2710,7 +2710,7 @@ async function handleExtractVisualGallery(message, sendResponse) {
 
             logDebug(2, `🕵 Validating image/Url: ${i + 1} | ${url}`);
 
-            const isAllowed = await isAllowedImageFormat(url);
+            const isAllowed = isAllowedImageFormat(url);
             if (!isAllowed) {
                 logDebug(2, `⛔ Skipped (disallowed format).`);
                 continue;

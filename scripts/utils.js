@@ -781,7 +781,7 @@
      * @param {string} url - Absolute URL to validate.
      * @returns {Promise<boolean>} True when the URL resolves to an allowed image format.
      */
-    async function isDirectImageUrl(url) {
+    function isDirectImageUrl(url) {
         try {
             // 🛡️ Defensive check: URL must be a valid, non-empty string
             if (typeof url !== 'string' || url.trim() === '') {
