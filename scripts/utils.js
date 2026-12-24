@@ -668,24 +668,6 @@
     }
 
     /**
-     * // Currently unused
-     * Returns the next tab in the window after the current one.
-     * @param {number} currentTabIndex - The index of the current tab.
-     * @param {array} tabs - Array of all tabs in the current window.
-     * @returns {object|null} - The next tab or null if none found.
-     * @description This function iterates through the array of tabs and returns the first tab with an index greater than the current tab index.
-     * If no such tab is found, it returns null.
-     */
-    function moveToNextTab(currentTabIndex, tabs) {
-        for (let i = 0; i < tabs.length; i++) {
-            if (tabs[i].index > currentTabIndex) {
-                return tabs[i];
-            }
-        }
-        return null;
-    }
-
-    /**
      * Calculates the similarity between two URL paths.
      * Used for grouping gallery images with common patterns.
      * @param {string} url1 - First image URL.
@@ -852,15 +834,6 @@
             return false;
         }
     }
-
-    // 📂 Validate that folder is safe and relative
-    function isValidRelativeFolder(folder) {
-        const invalidChars = /[<>:"/\\|?*\x00-\x1F]/;
-        if (!folder || typeof folder !== 'string') return false;
-        if (folder.length > 64) return false;
-        if (folder.startsWith('/') || folder.includes('..') || folder.endsWith('.') || folder.endsWith('/')) return false;
-        return !invalidChars.test(folder.trim());
-    }
     
     /**
      * Normalizes image URLs by unwrapping wrapped URLs and removing extended suffixes.
@@ -1003,7 +976,7 @@
      * @param {number} maxLen - Max length allowed (30 for prefix, 15 for suffix).
      * @returns {string} - Sanitized and trimmed text.
      */
-    export function sanitizeFilenameComponent(text, maxLen = 30) {
+    function sanitizeFilenameComponent(text, maxLen = 30) {
         try {
             let clean = text.trim().replace(/[^a-zA-Z0-9 ]/g, '');
             return clean.length > maxLen ? clean.slice(0, maxLen) : clean;
@@ -1195,6 +1168,7 @@
         showUserMessage,
         initConfigCache,
         ensureConfigCacheFresh,
-        setBadgeError
+        setBadgeError,
+        sanitizeFilenameComponent
     };
     
