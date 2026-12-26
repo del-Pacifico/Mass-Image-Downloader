@@ -935,12 +935,16 @@
             }
 
             // 🚀 Fast Path: Skip grouping entirely for massive galleries to avoid any delay
+            let dominantGroup; // Declare outside to be accessible in the final validation and send logic
+
+            // If the number of candidates exceeds the threshold, skip grouping for performance
             if (results.length > smartGroupingMaxImagesCache) {
                 logDebug(1, `⚡ Fast path: ${results.length} candidates exceed threshold (${smartGroupingMaxImagesCache}). Skipping grouping for performance.`);
                 showUserMessage(`MID: Many images detected (${results.length}). Grouping disabled for speed.`, "info");
+                dominantGroup = results; // In fast path, all candidates are considered the dominant group
             } else {
                 // Standard Path: Use O(n) linear grouping
-                let dominantGroup = buildLinearGroups(results);
+                dominantGroup = buildLinearGroups(results);
 
                 logDebug(1, `🎯 Dominant group size: ${dominantGroup.length}`);
                 dominantGroup.forEach((item, index) => logDebug(2, `🔗 Group [${index + 1}]: ${item.url}`));
@@ -949,9 +953,9 @@
                 if (dominantGroup.length < minGroupSizeCache) {
                     logDebug(1, `🛟 Linear grouping too small (${dominantGroup.length} < ${minGroupSizeCache}). Trying structural fallback grouping.`);
 
-                    // Build structural groups and find the largest one
                     const structuralGroups = buildStructuralFallbackGroups(results);
                     dominantGroup = [];
+                    // Find the largest structural group
                     structuralGroups.forEach(group => {
                         if (group.length > dominantGroup.length) {
                             dominantGroup = group;
@@ -964,7 +968,7 @@
             }
 
             // 🚦 Final check: Ensure we have a valid dominant group before proceeding
-            if (dominantGroup.length === 0) {
+            if (!dominantGroup || dominantGroup.length === 0) {
                 logDebug(1, "⚠️ No dominant group found after all grouping attempts. Aborting.");
                 showUserMessage("No dominant image group found. Try adjusting similarity or using another gallery mode.", "error");
                 return;
