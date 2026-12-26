@@ -333,10 +333,17 @@ document.addEventListener("DOMContentLoaded", () => {
             const galleryEnableFallbackElement = document.getElementById("galleryEnableFallback");
 
             if (gallerySimilarityLevelElement) gallerySimilarityLevelElement.value = config.gallerySimilarityLevel;
+            
             if (galleryMinGroupSizeElement) galleryMinGroupSizeElement.value = config.galleryMinGroupSize;
-            // Set the value for the maximum images for smart grouping
-            if (document.getElementById("gallerySmartGroupingMaxImages")) document.getElementById("gallerySmartGroupingMaxImages").value = config.gallerySmartGroupingMaxImages;
+            
+            // Set the value for the maximum images for smart grouping (with fallback to prevent "undefined" string)
+            const maxImagesInput = document.getElementById("gallerySmartGroupingMaxImages");
+            if (maxImagesInput) {
+                maxImagesInput.value = config.gallerySmartGroupingMaxImages ?? 300;
+            }
+            
             if (galleryEnableSmartGroupingElement) galleryEnableSmartGroupingElement.checked = config.galleryEnableSmartGrouping;
+
             if (galleryEnableFallbackElement) galleryEnableFallbackElement.checked = config.galleryEnableFallback;
 
             if (galleryMaxImagesInput) galleryMaxImagesInput.value = config.galleryMaxImages;
