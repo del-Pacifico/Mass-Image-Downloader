@@ -222,6 +222,7 @@
             "🖼️ Galleries": {
                 gallerySimilarityLevel: "Gallery Similarity Level",
                 galleryMinGroupSize: "Minimum Group Size",
+                gallerySmartGroupingMaxImages: "Max Images for Smart Grouping",
                 galleryEnableSmartGrouping: "Enable Smart Grouping",
                 galleryEnableFallback: "Enable Fallback Grouping",
                 extractGalleryMode: "Extract Gallery Mode",

@@ -14,6 +14,8 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
   - Prevents dominant-group-of-noise defect on Pexels, Shutterstock, Unsplash, and Reddit
   - Closes discussion #90 with architectural decision: filter at admission rather than grouping phase
 - **Utils:** Sanitized illegal filesystem characters in `buildDownloadPath()` and added Content-Type fallback support for extensionless CDN URLs (#105, #121).
+- **Web-linked Gallery**: Resolved a `ReferenceError` where the `dominantGroup` variable was out of scope during the grouping phase evaluation.
+- **Options**: Fixed a parsing error (`"The specified value 'undefined' cannot be parsed"`) that occurred when loading the new numeric input for users upgrading from previous versions without the setting in their storage.
 
 ### Refactored
 
@@ -24,6 +26,16 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
   - Removed dead code: `moveToNextTab()` and `isValidRelativeFolder()` (#106, #107).
   - Capped `closedTabs` Set at 500 entries for MV3 hygiene (#108).
   - Unified export style for `sanitizeFilenameComponent` (#109).
+
+#### Added
+
+- **Options**: New `Maximum images for smart grouping` setting (default: 300, range: 50-5000) to control the Fast Path threshold. Includes helpful recommendations for low/mid/high-end device specifications.
+- **UX**: New toast notification (`"MID: Many images detected (X). Grouping disabled for speed."`) to transparently inform users when the Fast Path is triggered.
+
+#### Performance
+
+- **Web-linked Gallery**: Replaced the $O(N^2)$ pairwise similarity grouping algorithm with a new $O(N)$ linear prefix-based grouping. This reduces grouping time from minutes to milliseconds for large galleries (Discussion #76).
+- **Web-linked Gallery**: Introduced a "Fast Path" that completely skips grouping when the number of detected candidates exceeds a configurable threshold, preventing UI freezes and service worker timeouts on massive pages.
 
 ---
 
