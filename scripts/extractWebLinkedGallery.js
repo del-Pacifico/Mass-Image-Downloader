@@ -16,6 +16,7 @@
     let toastMinVisibleMsCache = 2000; // Default minimum visible time for toast (ms)
     const allowedExtensions = [];
     let minGroupSizeCache = 3; // Default minimum group size for gallery detection
+    let smartGroupingMaxImagesCache = 500; // Default max images for smart grouping (O(n²) vs O(n))
 
     const triggerSource = window.__mdiWebLinkedTriggerSource || "popup";
     logDebug(1, `🧭 Trigger source: ${triggerSource}`);
@@ -24,7 +25,8 @@
     // and set the default values if not set
     // This is used to determine which image formats are allowed for gallery detection
     chrome.storage.sync.get(["debugLogLevel", "gallerySimilarityLevel", "showUserFeedbackMessages", "toastMinVisibleMs",
-    "allowJPG", "allowJPEG", "allowPNG", "allowWEBP", "allowAVIF", "allowBMP", "galleryMinGroupSize"
+    "allowJPG", "allowJPEG", "allowPNG", "allowWEBP", "allowAVIF", "allowBMP", "galleryMinGroupSize", 
+    "gallerySmartGroupingMaxImages"
     ], (data) => {
         debugLogLevelCache = parseInt(data.debugLogLevel ?? 1);
         const similarityThreshold = (data.gallerySimilarityLevel >= 30 && data.gallerySimilarityLevel <= 100)
@@ -51,7 +53,14 @@
             : 3;
 
         // Log for traceability
-        logDebug(2, `🧰 Config → Min group size: ${minGroupSizeCache}`);    
+        logDebug(2, `🧰 Config → Min group size: ${minGroupSizeCache}`);   
+        
+        // Validate and set the smart grouping max images threshold
+        const rawMaxImages = parseInt(data.gallerySmartGroupingMaxImages, 10);
+        smartGroupingMaxImagesCache = (!isNaN(rawMaxImages) && rawMaxImages >= 50 && rawMaxImages <= 5000) 
+            ? rawMaxImages 
+            : 500;
+        logDebug(2, `🧰 Config → Smart grouping max images threshold: ${smartGroupingMaxImagesCache}`); 
 
         if (allowJPG) allowedExtensions.push("jpg");
         if (allowJPEG) allowedExtensions.push("jpeg");
@@ -832,60 +841,8 @@
                 }
             }
 
-            // ✅ Grouping candidates by path similarity using exhaustive pair comparison
-            logDebug(2, "🧠 BEGIN: Gallery grouping based on path similarity...");
-
-            /**
-             * Builds similarity groups from candidate results.
-             * @param {Array<{url:string, thumb:string}>} candidates - Accepted gallery candidates.
-             * @param {number} similarityThreshold - Current threshold used for grouping.
-             * @returns {Array<Array<{url:string, thumb:string}>>} Candidate groups.
-             */
-            function buildGroups(candidates, similarityThreshold) {
-                const builtGroups = [];
-
-                for (let i = 0; i < candidates.length; i++) {
-                    const base = candidates[i];
-
-                    if (!base || typeof base.url !== "string" || base.url.length === 0) {
-                        logDebug(2, `⚠️ Skipped base at index ${i} due to invalid url.`);
-                        continue;
-                    }
-
-                    const group = [base];
-                    const seenUrls = new Set([base.url]);
-
-                    for (let j = 0; j < candidates.length; j++) {
-                        if (i === j) continue;
-
-                        const compare = candidates[j];
-                        if (!compare || typeof compare.url !== "string" || compare.url.length === 0) {
-                            logDebug(2, `⚠️ Skipped compare at index ${j} due to invalid url.`);
-                            continue;
-                        }
-
-                        const similarity = calculatePathSimilarity(base.url, compare.url, similarityThreshold);
-                        const sameStructure = isSameGalleryStructure(base.url, compare.url);
-                        const allowByStructure = sameStructure && similarity >= Math.max(45, similarityThreshold - 15);
-
-                        logDebug(
-                            3,
-                            `🔍 Similarity between:\n   Base: ${base.url}\n   Compare: ${compare.url}\n   → ${similarity.toFixed(1)}% | sameStructure=${sameStructure} | allowByStructure=${allowByStructure}`
-                        );
-
-                        if ((similarity >= similarityThreshold || allowByStructure) && !seenUrls.has(compare.url)) {
-                            group.push(compare);
-                            seenUrls.add(compare.url);
-                        }
-                    }
-
-                    if (group.length > 1) {
-                        builtGroups.push(group);
-                    }
-                }
-
-                return builtGroups;
-            }
+            // ✅ Grouping candidates by path similarity using linear prefix-based grouping (O(n))
+            logDebug(2, "🧠 BEGIN: Gallery grouping based on path similarity (Linear O(n))...");
 
             /**
              * Builds structural groups as a defensive fallback when similarity grouping is too strict.
@@ -895,6 +852,7 @@
             function buildStructuralFallbackGroups(candidates) {
                 const bucketMap = new Map();
 
+                // Group candidates by hostname + directory + normalized slug base
                 for (const candidate of candidates) {
                     try {
                         if (!candidate || !candidate.url) continue;
@@ -904,6 +862,7 @@
                         const directory = segments.slice(0, -1).join("/");
                         const slugBase = normalizeGallerySlug(getLastPathSegment(parsed.pathname));
 
+                        // Skip candidates without a valid slug base
                         if (!slugBase) {
                             logDebug(2, `⚠️ Structural fallback skipped candidate without slug base: ${candidate.url}`);
                             continue;
@@ -911,6 +870,7 @@
 
                         const bucketKey = `${parsed.hostname}|${directory}|${slugBase}`;
 
+                        // Ensure uniqueness within each bucket
                         if (!bucketMap.has(bucketKey)) {
                             bucketMap.set(bucketKey, []);
                         }
@@ -927,52 +887,83 @@
                 return Array.from(bucketMap.values()).filter(group => group.length > 1);
             }
 
-            let groups = buildGroups(results, threshold);
-
-            // ✅ Select group with highest cardinality
-            let dominantGroup = [];
-            groups.forEach(group => {
-                if (group.length > dominantGroup.length) {
-                    dominantGroup = group;
+            /**
+             * Builds groups using linear prefix-based grouping (O(n) complexity).
+             * @param {Array<{url:string, thumb:string}>} candidates - Accepted gallery candidates.
+             * @returns {Array<{url:string, thumb:string}>} Dominant group (largest bucket).
+             */
+            function buildLinearGroups(candidates) {
+                const bucketMap = new Map();
+                
+                // Group candidates by origin + path prefix (excluding numeric last segments)
+                for (const candidate of candidates) {
+                    try {
+                        const parsed = new URL(candidate.url);
+                        const segments = parsed.pathname.split('/').filter(Boolean);
+                        
+                        // Drop last segment if purely numeric (e.g., "001", "14", "page5")
+                        if (segments.length > 0) {
+                            const lastSegment = segments[segments.length - 1];
+                            if (/^\d+$/.test(lastSegment) || /^page\d+$/i.test(lastSegment)) {
+                                segments.pop();
+                            }
+                        }
+                        
+                        // Build prefix key: origin + remaining path
+                        const prefix = `${parsed.origin}/${segments.join('/')}`;
+                        
+                        // Ensure the bucket exists and add the candidate
+                        if (!bucketMap.has(prefix)) {
+                            bucketMap.set(prefix, []);
+                        }
+                        bucketMap.get(prefix).push(candidate);
+                    } catch (err) {
+                        logDebug(2, `⚠️ Linear grouping failed for candidate: ${err.message}`);
+                    }
                 }
-            });
-
-            logDebug(1, `🎯 Dominant group size: ${dominantGroup.length}`);
-            dominantGroup.forEach((item, index) => logDebug(2, `🔗 Group [${index + 1}]: ${item.url}`));
-
-            // 🛟 Fallback 1: Lower the threshold slightly if the first pass is too strict
-            if (dominantGroup.length < minGroupSizeCache) {
-                const fallbackThreshold = Math.max(45, threshold - 15);
-                logDebug(1, `🛟 Primary grouping too small. Retrying with fallback threshold: ${fallbackThreshold}%`);
-
-                groups = buildGroups(results, fallbackThreshold);
-                dominantGroup = [];
-                groups.forEach(group => {
-                    if (group.length > dominantGroup.length) {
-                        dominantGroup = group;
+                
+                // Find largest bucket (dominant group)
+                let dominant = [];
+                for (const group of bucketMap.values()) {
+                    if (group.length > dominant.length) {
+                        dominant = group;
                     }
-                });
-
-                logDebug(1, `🧪 Fallback threshold dominant group size: ${dominantGroup.length}`);
-                dominantGroup.forEach((item, index) => logDebug(2, `🔗 Fallback group [${index + 1}]: ${item.url}`));
+                }
+                
+                logDebug(2, `📊 Linear grouping: ${bucketMap.size} buckets created, dominant group size: ${dominant.length}`);
+                return dominant;
             }
 
-            // 🛟 Fallback 2: Structural bucket grouping when similarity is still not enough
-            if (dominantGroup.length < minGroupSizeCache) {
-                logDebug(1, "🛟 Similarity grouping still too small. Trying structural fallback grouping.");
+            // 🚀 Fast Path: Skip grouping entirely for massive galleries to avoid any delay
+            if (results.length > smartGroupingMaxImagesCache) {
+                logDebug(1, `⚡ Fast path: ${results.length} candidates exceed threshold (${smartGroupingMaxImagesCache}). Skipping grouping for performance.`);
+                showUserMessage(`MID: Many images detected (${results.length}). Grouping disabled for speed.`, "info");
+            } else {
+                // Standard Path: Use O(n) linear grouping
+                let dominantGroup = buildLinearGroups(results);
 
-                const structuralGroups = buildStructuralFallbackGroups(results);
-                dominantGroup = [];
-                structuralGroups.forEach(group => {
-                    if (group.length > dominantGroup.length) {
-                        dominantGroup = group;
-                    }
-                });
+                logDebug(1, `🎯 Dominant group size: ${dominantGroup.length}`);
+                dominantGroup.forEach((item, index) => logDebug(2, `🔗 Group [${index + 1}]: ${item.url}`));
 
-                logDebug(1, `🧪 Structural fallback dominant group size: ${dominantGroup.length}`);
-                dominantGroup.forEach((item, index) => logDebug(2, `🔗 Structural group [${index + 1}]: ${item.url}`));
+                // 🛟 Fallback: Structural bucket grouping when linear grouping is too small
+                if (dominantGroup.length < minGroupSizeCache) {
+                    logDebug(1, `🛟 Linear grouping too small (${dominantGroup.length} < ${minGroupSizeCache}). Trying structural fallback grouping.`);
+
+                    // Build structural groups and find the largest one
+                    const structuralGroups = buildStructuralFallbackGroups(results);
+                    dominantGroup = [];
+                    structuralGroups.forEach(group => {
+                        if (group.length > dominantGroup.length) {
+                            dominantGroup = group;
+                        }
+                    });
+
+                    logDebug(1, `🧪 Structural fallback dominant group size: ${dominantGroup.length}`);
+                    dominantGroup.forEach((item, index) => logDebug(2, `🔗 Structural group [${index + 1}]: ${item.url}`));
+                }
             }
 
+            // 🚦 Final check: Ensure we have a valid dominant group before proceeding
             if (dominantGroup.length === 0) {
                 logDebug(1, "⚠️ No dominant group found after all grouping attempts. Aborting.");
                 showUserMessage("No dominant image group found. Try adjusting similarity or using another gallery mode.", "error");
@@ -980,6 +971,7 @@
             }
 
             try {
+                // ✅ Prepare the list of unique URLs to send to the background script
                 if (!dominantGroup || dominantGroup.length === 0) {
                     logDebug(1, "⛔ Dominant group is empty. Aborting message send.");
                     return;
@@ -987,6 +979,7 @@
 
                 const urlsToSend = [...new Set(dominantGroup.map(item => item.url).filter(Boolean))];
 
+                // 🚦 Check if there are any valid URLs to send
                 if (urlsToSend.length === 0) {
                     logDebug(1, "⛔ No valid URLs to send. Aborting.");
                     return;
