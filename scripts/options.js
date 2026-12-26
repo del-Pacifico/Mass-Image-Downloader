@@ -148,6 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
         allowWrappedImageUrlsCheckbox
     ];
 
+    // 🖼️ Extended Image URL Settings
     function setExtendedImageUrlControls(data = {}) {
         const legacyExtendedImageUrls = data.allowExtendedImageUrls === true;
 
@@ -165,6 +166,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // 🖼️ Extended Image URL Settings Getter
     function getExtendedImageUrlSettings() {
         const allowTwitterXQueryParams = allowTwitterXQueryParamsCheckbox ? allowTwitterXQueryParamsCheckbox.checked : false;
         const allowRedditCdnQueryParams = allowRedditCdnQueryParamsCheckbox ? allowRedditCdnQueryParamsCheckbox.checked : false;
@@ -245,6 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     minHeight: 400,
                     gallerySimilarityLevel: 60,
                     galleryMinGroupSize: 3,
+                    gallerySmartGroupingMaxImages: 300,
                     galleryEnableSmartGrouping: false,
                     galleryEnableFallback: false,
                     galleryMaxImages: 1,
@@ -331,6 +334,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (gallerySimilarityLevelElement) gallerySimilarityLevelElement.value = config.gallerySimilarityLevel;
             if (galleryMinGroupSizeElement) galleryMinGroupSizeElement.value = config.galleryMinGroupSize;
+            // Set the value for the maximum images for smart grouping
+            if (document.getElementById("gallerySmartGroupingMaxImages")) document.getElementById("gallerySmartGroupingMaxImages").value = config.gallerySmartGroupingMaxImages;
             if (galleryEnableSmartGroupingElement) galleryEnableSmartGroupingElement.checked = config.galleryEnableSmartGrouping;
             if (galleryEnableFallbackElement) galleryEnableFallbackElement.checked = config.galleryEnableFallback;
 
@@ -353,10 +358,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 enableClipboardHotkeysCheckbox.checked = config.enableClipboardHotkeys ?? false;
                 logDebug(2, "🔤 Clipboard hotkeys enabled?:", config.enableClipboardHotkeys);
             }
+            // 🖱️ One-click icon setting
             if (enableOneClickIconCheckbox) {
                 enableOneClickIconCheckbox.checked = config.enableOneClickIcon ?? false;
                 logDebug(2, "🖱️ One-click icon enabled?:", config.enableOneClickIcon);
             }
+            // 🕵️ Image Inspector settings
             if (peekTransparencyInput) {
                 peekTransparencyInput.value = config.peekTransparencyLevel ?? 0.8;
                 logDebug(2, "🫥 Loaded peekTransparencyLevel:", peekTransparencyInput.value);
@@ -386,6 +393,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 minHeightInput,
                 document.getElementById("gallerySimilarityLevel"),
                 document.getElementById("galleryMinGroupSize"),
+                document.getElementById("gallerySmartGroupingMaxImages"),
                 document.getElementById("galleryEnableSmartGrouping"),
                 document.getElementById("galleryEnableFallback"),
                 galleryMaxImagesInput,
@@ -487,11 +495,12 @@ document.addEventListener("DOMContentLoaded", () => {
             logDebug(2, "⚙️ Custom preset detected, skipping auto-apply.");
         }
     
+            // if chrome.runtime.lastError exists, log it and show an error message
             if (chrome.runtime.lastError) {
                 logDebug(1, "❌ Error loading settings:", chrome.runtime.lastError);
                 showError("Failed to load extension settings.");
                 return;
-            }
+        }
     
             try {
                 // 📁 File System Settings
@@ -573,6 +582,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 } else {
                     logDebug(2, "⚠️ Warning: galleryMinGroupSize input not found.");
                 }
+
+                // gallery Smart Grouping Max Images input
+                const gallerySmartGroupingMaxImagesElement = document.getElementById("gallerySmartGroupingMaxImages");
+                if (gallerySmartGroupingMaxImagesElement) {
+                    gallerySmartGroupingMaxImagesElement.value = data.gallerySmartGroupingMaxImages ?? 300;
+                } else {
+                    logDebug(2, "⚠️ Warning: gallerySmartGroupingMaxImages input not found.");
+                }
     
                 const galleryEnableSmartGroupingElement = document.getElementById("galleryEnableSmartGrouping");
                 // gallery Smart Grouping checkbox  
@@ -599,6 +616,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (minWidthInput) {
                     minWidthInput.value = data.minWidth ?? 800;
                 }
+                // 📏 Minimum Height
                 if (minHeightInput) {
                     minHeightInput.value = data.minHeight ?? 600;
                 }
@@ -607,18 +625,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (allowJPGCheckbox) {
                     allowJPGCheckbox.checked = data.allowJPG !== false;
                 }
+                // 🖼️ Allow JPEG
                 if (allowJPEGCheckbox) {
                     allowJPEGCheckbox.checked = data.allowJPEG !== false;
                 }
+                // 🖼️ Allow PNG
                 if (allowPNGCheckbox) {
                     allowPNGCheckbox.checked = data.allowPNG !== false;
                 }
+                // 🖼️ Allow WEBP
                 if (allowWEBPCheckbox) {
                     allowWEBPCheckbox.checked = data.allowWEBP !== false;
                 }
+                // 🖼️ Allow AVIF
                 if (allowAVIFCheckbox) {
                     allowAVIFCheckbox.checked = data.allowAVIF !== false;
                 }
+                // 🖼️ Allow BMP
                 if (allowBMPCheckbox) {
                     allowBMPCheckbox.checked = data.allowBMP !== false;
                 }
@@ -630,6 +653,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (maxBulkBatchInput) {
                     maxBulkBatchInput.value = data.maxBulkBatch ?? 10;
                 }
+                // 🔁 Continue bulk loop setting
                 if (continueBulkLoopCheckbox) {
                     continueBulkLoopCheckbox.checked = data.continueFromLastBulkBatch ?? false;
                 }
@@ -675,10 +699,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     imageInspectorEnabledCheckbox.checked = data.imageInspectorEnabled ?? false;
                     logDebug(2, "🕵️ imageInspectorEnabled loaded:", imageInspectorEnabledCheckbox.checked);
                 }
+                // 🕵️ Image Inspector Dev Mode — defaults false
                 if (imageInspectorDevModeCheckbox) {
                     imageInspectorDevModeCheckbox.checked = data.imageInspectorDevMode ?? false;
                     logDebug(2, "🕵️ imageInspectorDevMode loaded:", imageInspectorDevModeCheckbox.checked);
                 }
+                // 🕵️ Image Inspector Close on Save — defaults false
                 if (imageInspectorCloseOnSaveCheckbox) {
                     imageInspectorCloseOnSaveCheckbox.checked = data.imageInspectorCloseOnSave ?? false;
                     logDebug(2, "🕵️ imageInspectorCloseOnSave loaded:", imageInspectorCloseOnSaveCheckbox.checked);
@@ -787,6 +813,7 @@ document.addEventListener("DOMContentLoaded", () => {
     
             // Validate Prefix/Suffix
             if (filenameMode === "both") {
+                // Both prefix and suffix are used
                 if (!isValidAlphanumeric(prefix) || prefix.length > 30 || !isValidAlphanumeric(suffix) || suffix.length > 15) {
                     logDebug(1, "❌ Prefix/Suffix must meet character and length restrictions!");
                     showError("Prefix/Suffix must meet character and length restrictions.");
@@ -805,6 +832,7 @@ document.addEventListener("DOMContentLoaded", () => {
     
             const gallerySimilarityLevelElement = document.getElementById("gallerySimilarityLevel");
             let gallerySimilarityLevel = 70;
+            // Validate gallerySimilarityLevel input
             if (gallerySimilarityLevelElement) {
                 gallerySimilarityLevel = parseInt(gallerySimilarityLevelElement.value, 10) || 70;
             } else {
@@ -817,6 +845,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 galleryMinGroupSize = parseInt(galleryMinGroupSizeElement.value, 10) || 3;
             } else {
                 logDebug(2, "⚠️ Warning: galleryMinGroupSize input not found during save. Using fallback value 3.");
+            }
+
+            // Validate gallerySmartGroupingMaxImages input (Range: 50 - 5000)
+            const gallerySmartGroupingMaxImagesElement = document.getElementById("gallerySmartGroupingMaxImages");
+            let gallerySmartGroupingMaxImages = 300;
+            // Ensure the value is within the range of 50 to 5000
+            if (gallerySmartGroupingMaxImagesElement) {
+                gallerySmartGroupingMaxImages = parseInt(gallerySmartGroupingMaxImagesElement.value, 10) || 300;
+                if (gallerySmartGroupingMaxImages < 50) gallerySmartGroupingMaxImages = 50;
+                if (gallerySmartGroupingMaxImages > 5000) gallerySmartGroupingMaxImages = 5000;
+            } else {
+                logDebug(2, "⚠️ Warning: gallerySmartGroupingMaxImages input not found during save. Using fallback value 300.");
             }
     
             const galleryEnableSmartGroupingElement = document.getElementById("galleryEnableSmartGrouping");
@@ -886,6 +926,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 galleryMaxImages,
                 gallerySimilarityLevel,
                 galleryMinGroupSize,
+                gallerySmartGroupingMaxImages,
                 galleryEnableSmartGrouping,
                 galleryEnableFallback,
                 extractGalleryMode: extractGalleryModeSelect ? extractGalleryModeSelect.value : "immediate",

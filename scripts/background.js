@@ -133,6 +133,7 @@
     let minHeight = 600;
     let galleryMaxImages = 3;
     let galleryMinGroupSize = 3;
+    let gallerySmartGroupingMaxImages = 300;
     let galleryEnableSmartGrouping = false;
     let galleryEnableFallback = false;
     let maxBulkBatch = 0;
@@ -430,6 +431,7 @@
                 logDebug(3, '   🧠 Gallery Grouping');
                 logDebug(3, '      🧠 Gallery similarity level: 70%');
                 logDebug(3, '      📦 Minimum group size: 3');
+                logDebug(3, '      📦 Maximum images for smart grouping: 300');
                 logDebug(3, '      🤖 Smart grouping enabled: false');
                 logDebug(3, '      🛟 Fallback grouping enabled: false');
                 logDebug(3, '    🖼 Extract Gallery Mode: tab');
@@ -480,6 +482,7 @@
             "allowTwitterXQueryParams", "allowRedditCdnQueryParams",
             "allowParameterizedCdnUrls", "allowWrappedImageUrls",
             "galleryMinGroupSize",
+            "gallerySmartGroupingMaxImages", 
             "galleryEnableSmartGrouping",
             "galleryEnableFallback",
             "showUserFeedbackMessages",
@@ -524,6 +527,12 @@
             galleryMinGroupSize = (data.galleryMinGroupSize >= 2 && data.galleryMinGroupSize <= 50)
             ? data.galleryMinGroupSize
             : 3;
+
+            // 🧠 Gallery Smart Grouping Max Images setting
+            const rawMaxImages = parseInt(data.gallerySmartGroupingMaxImages, 10);
+            gallerySmartGroupingMaxImages = (!isNaN(rawMaxImages) && rawMaxImages >= 50 && rawMaxImages <= 5000) 
+                ? rawMaxImages 
+                : 300;
 
             galleryEnableSmartGrouping = !!data.galleryEnableSmartGrouping;
             galleryEnableFallback = !!data.galleryEnableFallback;
@@ -602,6 +611,7 @@
             logDebug(3, '     ☁️ Gallery Grouping');
             logDebug(3, `       🧠 Gallery similarity level: ${gallerySimilarityLevel}%`);
             logDebug(3, `       📦 Minimum group size: ${galleryMinGroupSize}`);
+            logDebug(3, `       📦 Maximum images for smart grouping: ${gallerySmartGroupingMaxImages}`);
             logDebug(3, `       🤖 Smart grouping enabled: ${galleryEnableSmartGrouping}`);
             logDebug(3, `       🛟 Fallback grouping enabled: ${galleryEnableFallback}`);
             logDebug(3, `     🖼 Extract Gallery Mode: ${extractGalleryMode}`);
@@ -686,6 +696,10 @@ chrome.storage.onChanged.addListener((changes) => {
             case "allowWrappedImageUrls": allowWrappedImageUrls = newValue; break;
             case "gallerySimilarityLevel": gallerySimilarityLevel = newValue; break;
             case "galleryMinGroupSize": galleryMinGroupSize = newValue; break;
+            case "gallerySmartGroupingMaxImages": 
+                const raw = parseInt(newValue, 10);
+                gallerySmartGroupingMaxImages = (!isNaN(raw) && raw >= 50 && raw <= 5000) ? raw : 300;
+                break;
             case "galleryEnableSmartGrouping": galleryEnableSmartGrouping = newValue; break;
             case "galleryEnableFallback": galleryEnableFallback = newValue; break;
             case "showUserFeedbackMessages": showUserFeedbackMessages = newValue; break;

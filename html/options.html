@@ -364,6 +364,18 @@
         <input type="number" id="galleryMinGroupSize" min="2" max="50" value="3">
         <p class="info-text">Defines how many images must match to form a gallery group (2..50). Default: 3. Used in grouping logic for galleries.</p>
     </div>
+
+    <!-- If a gallery has more images than this number, smart grouping will be skipped to avoid long delays. For smaller galleries, a fast linear grouping is used. -->
+    <div class="option-group">
+        <label for="gallerySmartGroupingMaxImages">Maximum images for smart grouping</label>
+        <input type="number" id="gallerySmartGroupingMaxImages" min="50" max="5000" step="10" value="300">
+        <p class="info-text">If a gallery contains more images than this number, smart grouping will be skipped to avoid long delays. For smaller galleries, a fast linear grouping is used.</p>
+        <p class="info-text">💡 <strong>Recommendation:</strong><br>
+            - 100-200: Low-end 2-4GB RAM<br>
+            - 300-500: Mid-range 8GB RAM [Default]<br>
+            - 800-1000: High-end 16GB+ RAM</p>
+    </div>
+    
     <div class="option-group">
         <label class="inline-checkbox" for="galleryEnableSmartGrouping">
             <input type="checkbox" id="galleryEnableSmartGrouping">
