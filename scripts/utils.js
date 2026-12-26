@@ -29,7 +29,9 @@
         minHeight: 600,
         filenameMode: "none",
         prefix: "",
-        suffix: ""
+        suffix: "",
+        downloadFolder: "default",
+        customFolderPath: ""
     };
 
     const CONFIG_CACHE_STALE_MS = 60000;
@@ -306,6 +308,7 @@
     }
 
     // 🧠 Track closed tabs to prevent double-closure
+    const CLOSED_TABS_MAX_SIZE = 500;
     const closedTabs = new Set();
 
     logDebug(1, '⚡ Utility script loaded.');
@@ -642,12 +645,14 @@
      * It also handles errors and logs the status to the console for debugging purposes.
      */
     function closeTabSafely(tabId, callback) {
+        // Check if the tab ID is already in the closedTabs Set
         if (closedTabs.has(tabId)) {
             logDebug(2, `🟡 Tab ID ${tabId} is already closed. Skipping.`);
             if (typeof callback === 'function') callback();
             return;
         }
     
+        // Check if the tab still exists before attempting to close it
         chrome.tabs.get(tabId, (tab) => {
             if (chrome.runtime.lastError) {
                 logDebug(1, `📛 Tab ID ${tabId} no longer exists.`);
@@ -655,34 +660,24 @@
                 return;
             }
     
+            // Attempt to close the tab
             chrome.tabs.remove(tabId, () => {
+                // Log the result of the tab closure attempt
                 if (chrome.runtime.lastError) {
                     logDebug(1,`❌ Failed to close tab ${tabId}: ${chrome.runtime.lastError.message}`);
                 } else {
                     logDebug(2, `💥 Tab ID ${tabId} closed successfully.`);
                     closedTabs.add(tabId);
+                    // Evict oldest entry if the Set exceeds the cap
+                    if (closedTabs.size > CLOSED_TABS_MAX_SIZE) {
+                        const oldest = closedTabs.values().next().value;
+                        closedTabs.delete(oldest);
+                    }
                 }
+                // 
                 if (typeof callback === 'function') callback();
             });
         });
-    }
-
-    /**
-     * // Currently unused
-     * Returns the next tab in the window after the current one.
-     * @param {number} currentTabIndex - The index of the current tab.
-     * @param {array} tabs - Array of all tabs in the current window.
-     * @returns {object|null} - The next tab or null if none found.
-     * @description This function iterates through the array of tabs and returns the first tab with an index greater than the current tab index.
-     * If no such tab is found, it returns null.
-     */
-    function moveToNextTab(currentTabIndex, tabs) {
-        for (let i = 0; i < tabs.length; i++) {
-            if (tabs[i].index > currentTabIndex) {
-                return tabs[i];
-            }
-        }
-        return null;
     }
 
     /**
@@ -695,7 +690,7 @@
      * It splits the URLs into segments using '/' as a delimiter and counts the number of matching segments.
      * It returns the similarity percentage based on the total number of segments in the longer path.
      */
-    function calculatePathSimilarity(url1, url2) {
+    function calculateSimplePathSimilarity(url1, url2) {
         try {
             const path1 = new URL(url1).pathname.split('/');
             const path2 = new URL(url2).pathname.split('/');
@@ -786,7 +781,7 @@
      * @param {string} url - Absolute URL to validate.
      * @returns {Promise<boolean>} True when the URL resolves to an allowed image format.
      */
-    async function isDirectImageUrl(url) {
+    function isDirectImageUrl(url) {
         try {
             // 🛡️ Defensive check: URL must be a valid, non-empty string
             if (typeof url !== 'string' || url.trim() === '') {
@@ -852,15 +847,6 @@
             return false;
         }
     }
-
-    // 📂 Validate that folder is safe and relative
-    function isValidRelativeFolder(folder) {
-        const invalidChars = /[<>:"/\\|?*\x00-\x1F]/;
-        if (!folder || typeof folder !== 'string') return false;
-        if (folder.length > 64) return false;
-        if (folder.startsWith('/') || folder.includes('..') || folder.endsWith('.') || folder.endsWith('/')) return false;
-        return !invalidChars.test(folder.trim());
-    }
     
     /**
      * Normalizes image URLs by unwrapping wrapped URLs and removing extended suffixes.
@@ -919,13 +905,21 @@
      * @param {string} folderPath - Optional custom folder path.
      * @param {string} finalName - Final file name already generated.
      * @returns {string}
+     * This function sanitizes the folder path by removing illegal filesystem characters and trimming whitespace.
+     * It ensures that the folder path does not end with a slash and concatenates it with the final file name.
+     * If the folder path is empty or invalid, it returns just the final file name.
      */
     function buildDownloadPath(folderPath, finalName) {
         try {
+            // 🛡️ Defensive check: folderPath must be a valid string
             const safeFolder = (typeof folderPath === "string" && folderPath.trim())
-                ? folderPath.trim().replace(/\\/g, "/").replace(/\/+$/, "")
+                ? folderPath.trim()
+                    .replace(/[<>:"|?*]+/g, '') // strip illegal filesystem characters
+                    .replace(/\\/g, "/")
+                    .replace(/\/+$/, "")
                 : "";
 
+            // 🧠 Return the combined path or just the final name if folder is empty
             return safeFolder ? `${safeFolder}/${finalName}` : finalName;
         } catch (err) {
             logDebug(1, `❌ Error building download path: ${err.message}`);
@@ -1003,7 +997,7 @@
      * @param {number} maxLen - Max length allowed (30 for prefix, 15 for suffix).
      * @returns {string} - Sanitized and trimmed text.
      */
-    export function sanitizeFilenameComponent(text, maxLen = 30) {
+    function sanitizeFilenameComponent(text, maxLen = 30) {
         try {
             let clean = text.trim().replace(/[^a-zA-Z0-9 ]/g, '');
             return clean.length > maxLen ? clean.slice(0, maxLen) : clean;
@@ -1083,8 +1077,9 @@
             // ✅ Last toast wins: remove previous toast + cancel previous timer
             try {
                 const existing = document.getElementById(TOAST_ID);
+                // Remove the existing toast element if it exists
                 if (existing) existing.remove();
-
+                // Clear any existing timer for the previous toast to prevent it from trying to remove the new toast
                 if (window[TIMER_KEY]) {
                     clearTimeout(window[TIMER_KEY]);
                     window[TIMER_KEY] = null;
@@ -1141,22 +1136,25 @@
         }
     }
 
-    /**
-     * Checks if the given URL has an allowed image format based on user settings.
-     * Trims any trailing slashes before validation.
-     */
-    /**
-     * Checks whether an image URL resolves to a format allowed by user settings.
-     * @param {string} url - Absolute image URL to inspect.
-     * @returns {Promise<boolean>} True when the URL matches an enabled image format.
-     */
-    async function isAllowedImageFormat(url) {
+    /*
+    * Checks if the given URL points to an allowed image format based on user settings.
+    * @param {string} url - The absolute URL to check.
+    * @param {string|null} mimeType - Optional MIME type for extensionless URLs.
+    * @returns {boolean} - True if the URL is allowed, false otherwise.
+    * @description This function first extracts the path and extension from the URL.
+    * It then checks if the extension is in the list of allowed image formats.
+    * If the URL has no extension, it can optionally check the provided MIME type against a predefined mapping.
+    * The function logs debug information about the validation process and returns a boolean indicating whether the URL is allowed.
+    */
+    function isAllowedImageFormat(url, mimeType = null) {
         try {
             const { pathname, lastSegment, extension, hasPathExtension, hasExtendedSuffix } = getImageUrlParts(url);
             const allowedExts = getAllowedImageExtensions();
             const allowedExtSet = new Set(allowedExts.map((ext) => ext.toLowerCase()));
 
-            const isValid = hasPathExtension
+            // Tier 1: Fast Path (Extension check)
+            // If the URL has a path extension, check against allowed extensions (with optional extended suffix support)
+            const isValidByExtension = hasPathExtension
                 ? allowedExts.some((ext) => {
                     const escapedExt = escapeRegex(ext);
                     const pattern = hasExtendedSuffix && hasEnabledExtendedImageUrlSupport()
@@ -1166,12 +1164,37 @@
                 })
                 : allowedExtSet.has(extension.toLowerCase());
 
-            if (isValid) {
-                logDebug(2, `✅ "${lastSegment}" accepted by allowed image formats.`);
-            } else {
-                logDebug(2, `⛔ "${lastSegment}" not allowed by image formats.`);
+            // Log the result of the extension check for debugging
+            if (isValidByExtension) {
+                logDebug(2, `✅ "${lastSegment}" accepted by allowed image formats (Tier 1).`);
+                return true;
             }
-            return isValid;
+
+            // Tier 2: Authority Fallback (MIME type check for extensionless URLs)
+            // If the URL has no path extension, check the provided MIME type against a predefined mapping
+            if (!hasPathExtension && mimeType && typeof mimeType === 'string') {
+                const mimeToExtMap = {
+                    'image/jpeg': 'jpg',
+                    'image/jpg': 'jpg',
+                    'image/png': 'png',
+                    'image/webp': 'webp',
+                    'image/avif': 'avif',
+                    'image/bmp': 'bmp',
+                    'image/gif': 'gif'
+                };
+
+                const normalizedMime = mimeType.toLowerCase().trim();
+                const fallbackExt = mimeToExtMap[normalizedMime];
+
+                // Log the MIME type check result for debugging
+                if (fallbackExt && allowedExtSet.has(fallbackExt)) {
+                    logDebug(2, `✅ "${lastSegment || 'extensionless URL'}" accepted via Content-Type fallback: ${mimeType}`);
+                    return true;
+                }
+            }
+
+            logDebug(2, `⛔ "${lastSegment || url}" not allowed by image formats.`);
+            return false;
         } catch (err) {
             logDebug(1, `❌ Error in isAllowedImageFormat: ${err.message}`);
             return false;
@@ -1184,8 +1207,8 @@
         logDebug,
         updateBadge,
         setBadgeProcessing,
-        setBadgeFinished,
-        calculatePathSimilarity,
+        setBadgeFinished, 
+        calculateSimplePathSimilarity,
         generateFilename,
         normalizeImageUrl,
         splitUrlFileName,
@@ -1195,6 +1218,7 @@
         showUserMessage,
         initConfigCache,
         ensureConfigCacheFresh,
-        setBadgeError
+        setBadgeError,
+        sanitizeFilenameComponent
     };
     

@@ -13,6 +13,17 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
   - Added `isInvalidGalleryCandidate()` helper to reject search pages (`/search/`, `/category/`), user profiles (`/@user`), affiliate redirects (`/r/`), and avatar CDN patterns during candidate admission phase
   - Prevents dominant-group-of-noise defect on Pexels, Shutterstock, Unsplash, and Reddit
   - Closes discussion #90 with architectural decision: filter at admission rather than grouping phase
+- **Utils:** Sanitized illegal filesystem characters in `buildDownloadPath()` and added Content-Type fallback support for extensionless CDN URLs (#105, #121).
+
+### Refactored
+
+- **Utils:** Consolidated cleanup of `utils.js` technical debt (#102, #103, #104, #106, #107, #108, #109):
+  - Renamed `calculatePathSimilarity` → `calculateSimplePathSimilarity` to disambiguate from web-linked version (#102).
+  - Removed unnecessary `async` from pure predicates `isDirectImageUrl` and `isAllowedImageFormat` (#103).
+  - Initialized `downloadFolder` and `customFolderPath` in `configCache` literal (#104).
+  - Removed dead code: `moveToNextTab()` and `isValidRelativeFolder()` (#106, #107).
+  - Capped `closedTabs` Set at 500 entries for MV3 hygiene (#108).
+  - Unified export style for `sanitizeFilenameComponent` (#109).
 
 ---
 

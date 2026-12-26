@@ -724,7 +724,7 @@
                                 img.src = resolvedLazy;
 
                                 // Ensure the image is decoded before size/usage
-                                await imageDecodeIfNeeded(img);
+                                // await imageDecodeIfNeeded(img);
                                 logDebug(2, `✅ Placeholder replaced; using thumbnail: ${img.src}`);
 
                                 // Keep isValidThumb = true to allow this candidate
@@ -738,7 +738,7 @@
                             isValidThumb = false;
                         }
                     } else {
-                        await imageDecodeIfNeeded(img);  // ✅ Ensure image is fully loaded
+                        //await imageDecodeIfNeeded(img);  // ✅ Ensure image is fully loaded
                         logDebug(2, `📌 Skipping dimension check. Accepting thumbnail: ${img.src}`);
                     }
                 
