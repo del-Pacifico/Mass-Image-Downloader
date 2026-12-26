@@ -16,7 +16,7 @@
     let toastMinVisibleMsCache = 2000; // Default minimum visible time for toast (ms)
     const allowedExtensions = [];
     let minGroupSizeCache = 3; // Default minimum group size for gallery detection
-    let smartGroupingMaxImagesCache = 500; // Default max images for smart grouping (O(n²) vs O(n))
+    let smartGroupingMaxImagesCache = 300; // Default max images for smart grouping (O(n²) vs O(n))
 
     const triggerSource = window.__mdiWebLinkedTriggerSource || "popup";
     logDebug(1, `🧭 Trigger source: ${triggerSource}`);
