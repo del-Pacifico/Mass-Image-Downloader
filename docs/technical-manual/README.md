@@ -1163,16 +1163,26 @@ These settings apply exclusively to **web-linked galleries**.
 
 Key options:
 
-- Maximum number of open tabs
-- Delay between tab openings
+- **Max open tabs (concurrency limit)**
+  - Caps how many detail pages open concurrently to prevent tab storms.
+  - Applies to: Web-linked galleries (tab mode).
 
-Effects:
+- **Linked gallery delay (milliseconds)**
+  - Adds spacing between opening new tabs to be kinder to the site and your CPU.
+  - Applies to: Web-linked galleries (tab mode).
 
-- Limits browser load
-- Prevents site throttling
-- Controls execution predictability
+- 🆕 **Maximum images for smart grouping**
+  - Defines the candidate count threshold above which the $O(N)$ linear grouping algorithm is bypassed entirely (Fast Path).
+  - Applies to: Web-linked galleries.
+  - **Notes:** Prevents service worker timeouts and CPU spikes on massive pages (e.g., 1,500+ thumbnails). When triggered, the content script sends all valid candidates directly to the background script, and a specific toast notification informs the user. Default is `300` (range: `50`–`5000`).
 
-> Lower values improve stability; higher values improve speed.
+**Effects:**
+
+- Limits browser load.
+- Prevents site throttling.
+- Controls execution predictability.
+
+> *Lower values improve stability; higher values improve speed.*
 
 ### 🕵️ 5.10 Image Inspector Options
 
