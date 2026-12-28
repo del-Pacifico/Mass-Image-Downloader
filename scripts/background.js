@@ -61,6 +61,7 @@
                 return;
             }
 
+            // Get all registered commands and log their details
             chrome.commands.getAll((commands) => {
                 if (chrome.runtime.lastError) {
                     logDebug(1, `❌ Failed to read registered commands: ${chrome.runtime.lastError.message}`);
@@ -70,6 +71,7 @@
                 const normalized = Array.isArray(commands) ? commands : [];
                 const oneClickCommand = normalized.find((cmd) => cmd?.name === "open-oneclick-icon");
 
+                // Log a snapshot of all registered commands with their names, shortcuts, and descriptions
                 logDebug(2, "⌨️ Registered commands snapshot:", normalized.map((cmd) => ({
                     name: cmd?.name || "[unknown]",
                     shortcut: cmd?.shortcut || "",
@@ -137,6 +139,7 @@
     let galleryMinGroupSize = 3;
     let galleryEnableSmartGrouping = false;
     let galleryEnableFallback = false;
+    let hybridModeEnabled = false; // ⚡ Hybrid mode for Web-Linked Gallery
     let maxBulkBatch = 0;
     let continueBulkLoop = false;
     let gallerySimilarityLevel = 70;
