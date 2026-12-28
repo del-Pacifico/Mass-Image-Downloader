@@ -37,6 +37,16 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
 - **Web-linked Gallery**: Replaced the $O(N^2)$ pairwise similarity grouping algorithm with a new $O(N)$ linear prefix-based grouping. This reduces grouping time from minutes to milliseconds for large galleries (Discussion #76).
 - **Web-linked Gallery**: Introduced a "Fast Path" that completely skips grouping when the number of detected candidates exceeds a configurable threshold, preventing UI freezes and service worker timeouts on massive pages.
 
+### Documentation
+
+- Updated `docs/user-manual/README.md`: added documentation for the new `Maximum images for smart grouping` setting (default: 300, range: 50-5000) under section 9.7 Web-Linked Galleries, including hardware recommendations and Fast Path behavior explanation.
+- Updated `docs/technical-manual/README.md`: added `Maximum images for smart grouping` to section 5.9 Web-Linked Gallery Options, documenting the O(N) linear grouping algorithm and Fast Path threshold behavior.
+- Updated `docs/configuration-guides/README.md`: added the new setting to section 5 Web-Linked Galleries with recommended values per hardware tier and Fast Path trade-off explanation.
+- Updated `docs/project-overview-extended.md`: added `Maximum images for smart grouping` to the Web-Linked Gallery Settings section, documenting the threshold and Fast Path behavior.
+- Updated `docs/advanced-manual/README.md`: added new section 3.6 documenting the architectural decision to replace O(N²) pairwise grouping with O(N) linear prefix grouping, the Fast Path design rationale, and the speed vs. accuracy trade-off.
+- Updated `docs/advanced-manual/README.md`: Added Section 3.6 "Algorithmic Complexity: O(N²) vs O(N) Grouping", documenting the architectural decision to replace pairwise similarity with linear prefix-based grouping, the Fast Path threshold design rationale, and the speed vs. accuracy trade-off for massive galleries (Discussion #76).
+- Updated `docs/user-manual/README.md`, `docs/technical-manual/README.md`, `docs/configuration-guides/README.md`, and `docs/project-overview-extended.md` to document the new `Maximum images for smart grouping` setting, its recommended hardware values (low/mid/high-end), and the expected Fast Path behavior.
+
 ---
 
 ## [2.8.188] - 2026-12-22
