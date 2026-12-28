@@ -148,6 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
         allowWrappedImageUrlsCheckbox
     ];
 
+    // 🖼️ Extended Image URL Settings
     function setExtendedImageUrlControls(data = {}) {
         const legacyExtendedImageUrls = data.allowExtendedImageUrls === true;
 
@@ -165,6 +166,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // 🖼️ Extended Image URL Settings Getter
     function getExtendedImageUrlSettings() {
         const allowTwitterXQueryParams = allowTwitterXQueryParamsCheckbox ? allowTwitterXQueryParamsCheckbox.checked : false;
         const allowRedditCdnQueryParams = allowRedditCdnQueryParamsCheckbox ? allowRedditCdnQueryParamsCheckbox.checked : false;
@@ -392,6 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 extractGalleryModeSelect,
                 maxOpenTabsInput,
                 webLinkedGalleryDelayInput,
+                document.getElementById("hybridModeEnabled"),
                 imageInspectorEnabledCheckbox,
                 imageInspectorDevModeCheckbox,
                 imageInspectorCloseOnSaveCheckbox
@@ -460,7 +463,8 @@ document.addEventListener("DOMContentLoaded", () => {
             "showUserFeedbackMessages", "enableClipboardHotkeys",
             "maxOpenTabs", "webLinkedGalleryDelay", "peekTransparencyLevel",
             "enableOneClickIcon", "performancePreset",
-            "imageInspectorEnabled", "imageInspectorDevMode", "imageInspectorCloseOnSave"
+            "imageInspectorEnabled", "imageInspectorDevMode", "imageInspectorCloseOnSave",
+            "hybridModeEnabled"
         ], (data) => {
             logDebug(1, "🔍 Settings loaded from storage.");
 
@@ -487,6 +491,7 @@ document.addEventListener("DOMContentLoaded", () => {
             logDebug(2, "⚙️ Custom preset detected, skipping auto-apply.");
         }
     
+            // if there was an error retrieving settings, log it and show an error message
             if (chrome.runtime.lastError) {
                 logDebug(1, "❌ Error loading settings:", chrome.runtime.lastError);
                 showError("Failed to load extension settings.");
@@ -668,6 +673,15 @@ document.addEventListener("DOMContentLoaded", () => {
                     logDebug(2, "⏱️ Loaded webLinkedGalleryDelay:", webLinkedGalleryDelayInput.value);
                 } else {
                     logDebug(2, "⚠️ webLinkedGalleryDelay input not found.");
+                }
+
+                // 🧬 Hybrid Mode
+                const hybridModeEnabledCheckbox = document.getElementById("hybridModeEnabled");
+                if (hybridModeEnabledCheckbox) {
+                    hybridModeEnabledCheckbox.checked = data.hybridModeEnabled ?? false;
+                    logDebug(2, "🧬 Hybrid mode enabled?:", data.hybridModeEnabled);
+                } else {
+                    logDebug(2, "⚠️ hybridModeEnabled checkbox not found.");
                 }
 
                 // 🕵️ Image Inspector — defaults false
@@ -869,7 +883,11 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 logDebug(2, "⚠️ peekTransparencyLevel input not found during save. Using fallback 0.8");
             }
-            
+
+            // 🧬 Hybrid Mode
+            const hybridModeEnabledCheckbox = document.getElementById("hybridModeEnabled");
+            const hybridModeEnabled = hybridModeEnabledCheckbox ? hybridModeEnabledCheckbox.checked : false;
+
             // 🆕 Get selected preset (low, medium, high)
             const selectedPresetRadio = document.querySelector('input[name="performancePreset"]:checked');
             const performancePreset = selectedPresetRadio ? selectedPresetRadio.value : "custom";
@@ -906,6 +924,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 enableOneClickIcon: enableOneClickIconCheckbox ? enableOneClickIconCheckbox.checked : false,
                 maxOpenTabs: maxOpenTabsInput ? Math.min(10, Math.max(1, parseInt(maxOpenTabsInput.value))) : 5,
                 webLinkedGalleryDelay: webLinkedGalleryDelayInput ? Math.min(3000, Math.max(100, parseInt(webLinkedGalleryDelayInput.value))) : 500,
+                hybridModeEnabled,
                 peekTransparencyLevel, performancePreset,
                 imageInspectorEnabled: imageInspectorEnabledCheckbox ? imageInspectorEnabledCheckbox.checked : false,
                 imageInspectorDevMode: imageInspectorDevModeCheckbox ? imageInspectorDevModeCheckbox.checked : false,

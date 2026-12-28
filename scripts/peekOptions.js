@@ -24,10 +24,10 @@
             // ⌨️ Virtual values for known hotkeys (read-only in Peek)
             configCache.peekHotkey = "Alt+Shift+S";
             configCache.bulkHotkey = "Alt+Shift+D";
-    configCache.galleryDirectHotkey = "Alt+Shift+G";
-    configCache.galleryVisualHotkey = "Alt+Shift+V";
-    configCache.webLinkedGalleryHotkey = "Alt+Shift+W";
-    configCache.oneClickIconHotkey = "Alt+Shift+I";
+            configCache.galleryDirectHotkey = "Alt+Shift+G";
+            configCache.galleryVisualHotkey = "Alt+Shift+V";
+            configCache.webLinkedGalleryHotkey = "Alt+Shift+W";
+            configCache.oneClickIconHotkey = "Alt+Shift+I";
             configCache.prefixHotkey = "Ctrl+Shift+P";
             configCache.suffixHotkey = "Ctrl+Shift+S";
             
@@ -104,6 +104,7 @@
     function renderSettings() {
         const container = document.getElementById("settings-container");
 
+        // If the container is not found, log an error and exit
         if (!container) {
             logDebug(1, "❌ settings-container not found.");
             return;
@@ -114,6 +115,7 @@
 
         const sections = getSectionDefinitions();
 
+        // Iterate through each section and its keys to create the UI
         for (const [sectionTitle, keys] of Object.entries(sections)) {
             const wrapper = document.createElement("div");
             wrapper.className = "global-options-wrapper";
@@ -130,6 +132,7 @@
                 wrapper.appendChild(note);
             }
 
+            // Iterate through each key in the section and create a read-only display
             for (const [key, label] of Object.entries(keys)) {
                 const group = document.createElement("div");
                 group.className = "option-group";
@@ -208,8 +211,8 @@
                 bulkHotkey: "Bulk Image Download",
                 galleryDirectHotkey: "Extract Gallery (direct links)",
                 galleryVisualHotkey: "Extract Gallery (visual / no links)",
-            webLinkedGalleryHotkey: "Extract images from galleries (web-linked)",
-            oneClickIconHotkey: "One-click Download Icon",
+                webLinkedGalleryHotkey: "Extract images from galleries (web-linked)",
+                oneClickIconHotkey: "One-click Download Icon",
                 prefixHotkey: "Set Prefix (Clipboard)",
                 suffixHotkey: "Set Suffix (Clipboard)"
             },
@@ -245,7 +248,8 @@
             },
             "🔗 Web-Linked Gallery": {
                 maxOpenTabs: "Max Open Tabs",
-                webLinkedGalleryDelay: "Linked Gallery Delay (ms)"
+                webLinkedGalleryDelay: "Linked Gallery Delay (ms)",
+                hybridModeEnabled: "Hybrid Mode Enabled"
             },
             "⚙️ Performance Preset": {
                 performancePreset: "Performance Preset"
@@ -279,6 +283,7 @@
             return;
         }
 
+        // When the button is clicked, open a new tab with the JSON representation of the settings
         btn.addEventListener("click", () => {
             try {
                 const json = JSON.stringify(configCache, null, 2);

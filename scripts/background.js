@@ -76,6 +76,7 @@
                     description: cmd?.description || ""
                 })));
 
+                // Check if the one-click command is present and log its shortcut or a warning if missing
                 if (oneClickCommand) {
                     logDebug(1, `🖱️ One-click command binding: ${oneClickCommand.shortcut || "[unassigned]"}`);
                     if (!oneClickCommand.shortcut) {
@@ -90,6 +91,7 @@
         }
     }
 
+    // ✅ Log registered commands once the configuration is ready
     configReady.then(() => {
         logRegisteredCommands();
     });
@@ -220,14 +222,17 @@
             && (Date.now() - backgroundSettingsLastHydratedAt) <= BACKGROUND_SETTINGS_STALE_MS
             && keys.every((key) => isBackgroundSettingUsable(key));
 
+        // If the snapshot is fresh and all required keys are usable, no rehydration is needed.
         if (hasFreshSnapshot) {
             return false;
         }
 
+        // If a rehydration is already in flight, wait for it to complete; otherwise, start a new one.
         if (!backgroundSettingsHydrationInFlight) {
             logDebug(2, `🔄 Rehydrating background settings for ${contextLabel}.`);
             backgroundSettingsHydrationInFlight = new Promise((resolve, reject) => {
                 chrome.storage.sync.get(keys, (data) => {
+                    // Handle potential errors from chrome.storage.sync.get
                     if (chrome.runtime.lastError) {
                         reject(new Error(chrome.runtime.lastError.message));
                         return;
@@ -249,6 +254,7 @@
             });
         }
 
+        // Wait for the in-flight rehydration to complete before returning.
         await backgroundSettingsHydrationInFlight;
         return true;
     }
@@ -295,6 +301,7 @@
         const chromeVersionMatch = userAgent.match(/Chrom(?:e|ium)\/([0-9]+)/i);
         const version = chromeVersionMatch ? parseInt(chromeVersionMatch[1]) : 0;
 
+        // Warn if the browser is not Chromium-based or the version is below 93
         if (!isChromium || version < 93) {
             console.warn("[Mass image downloader]: ⚠️ Unsupported browser or version. Requires Chromium v93+.");
 
@@ -320,6 +327,7 @@
         console.warn("[Mass image downloader]: ⚠️ Some features may not work as expected.");
         console.warn(`[Mass image downloader]: ❌ Error details: ${validationError.stack}`);
 
+        // Optional notification to user about the compatibility issue
         chrome.notifications?.create({
             type: "basic",
             iconUrl: "ico/emoji_48x48.png",
@@ -381,6 +389,7 @@
                 enableClipboardHotkeys: false,
                 maxOpenTabs: 5, // 🔗 Max concurrent tabs for Web-Linked Gallery
                 webLinkedGalleryDelay: 500, // 🕒 Delay between opening tabs for Web-Linked Gallery
+                hybridModeEnabled: false, // ⚡ Hybrid mode for Web-Linked Gallery
                 peekTransparencyLevel: 0.8, // 🖼️ Transparency level for the peek overlay
                 enableOneClickIcon: false, // 🖱️ Enable One-click download icon
                 performancePreset: "medium", // 📊 Performance preset (default to medium)                
@@ -430,6 +439,7 @@
                 logDebug(3, '   🧠 Gallery Grouping');
                 logDebug(3, '      🧠 Gallery similarity level: 70%');
                 logDebug(3, '      📦 Minimum group size: 3');
+                logDebug(3, '      🌐 Hybrid mode for Web-Linked Gallery: false');
                 logDebug(3, '      🤖 Smart grouping enabled: false');
                 logDebug(3, '      🛟 Fallback grouping enabled: false');
                 logDebug(3, '    🖼 Extract Gallery Mode: tab');
@@ -489,9 +499,10 @@
             "peekTransparencyLevel", "enableOneClickIcon",
             "performancePreset",
             "imageInspectorEnabled", "imageInspectorDeveloperMode", 
-            "imageInspectorCloseOnSave"
+            "imageInspectorCloseOnSave", "hybridModeEnabled"
         ], (data) => {
 
+            // Handle potential errors from chrome.storage.sync.get
             if (chrome.runtime.lastError) {
                 logDebug(1, `❌ Failed to load settings: ${chrome.runtime.lastError.message}`);
                 return;
@@ -556,6 +567,8 @@
             imageInspectorDeveloperMode = !!data.imageInspectorDeveloperMode;
             imageInspectorCloseOnSave = !!data.imageInspectorCloseOnSave;
             backgroundSettingsLastHydratedAt = Date.now();
+            // ⚡ Hybrid mode for Web-Linked Gallery
+            hybridModeEnabled = !!data.hybridModeEnabled;
             
             // Display current settings by console
             logDebug(3, '------------------------------');
@@ -603,6 +616,7 @@
             logDebug(3, `       🧠 Gallery similarity level: ${gallerySimilarityLevel}%`);
             logDebug(3, `       📦 Minimum group size: ${galleryMinGroupSize}`);
             logDebug(3, `       🤖 Smart grouping enabled: ${galleryEnableSmartGrouping}`);
+            logDebug(3, `       🌐 Hybrid mode for Web-Linked Gallery: ${hybridModeEnabled}`);
             logDebug(3, `       🛟 Fallback grouping enabled: ${galleryEnableFallback}`);
             logDebug(3, `     🖼 Extract Gallery Mode: ${extractGalleryMode}`);
             logDebug(3, `     ⚡ Gallery Max Images/sec: ${galleryMaxImages}`);
@@ -686,6 +700,7 @@ chrome.storage.onChanged.addListener((changes) => {
             case "allowWrappedImageUrls": allowWrappedImageUrls = newValue; break;
             case "gallerySimilarityLevel": gallerySimilarityLevel = newValue; break;
             case "galleryMinGroupSize": galleryMinGroupSize = newValue; break;
+            case "hybridModeEnabled": hybridModeEnabled = newValue; break;
             case "galleryEnableSmartGrouping": galleryEnableSmartGrouping = newValue; break;
             case "galleryEnableFallback": galleryEnableFallback = newValue; break;
             case "showUserFeedbackMessages": showUserFeedbackMessages = newValue; break;
@@ -695,7 +710,6 @@ chrome.storage.onChanged.addListener((changes) => {
                     ? newValue
                     : 2000;
                 break;
-            case "enableClipboardHotkeys": enableClipboardHotkeys = newValue; break;
             case "enableClipboardHotkeys": enableClipboardHotkeys = newValue; break;
             case "maxOpenTabs": maxOpenTabs = newValue; break;
             case "webLinkedGalleryDelay": webLinkedGalleryDelay = newValue; break;

@@ -488,20 +488,28 @@
     <h2>🔗 Web-Linked Gallery Settings</h2>
     <p>These settings only apply to this functionality</p>
     <div class="global-options-wrapper">
-    <p class="description">Set how many linked pages can be opened at the same time.</p>
-    <div class="option-group">
-        <label for="maxOpenTabs">Max open tabs per gallery:</label>
-        <input type="number" id="maxOpenTabs" min="1" max="10" value="5">
-        <p class="info-text">Max number of gallery pages opened in parallel tabs (1–10). Default: 5.</p>
-        <p class="info-text">This setting is only available when the "Extract Web-Linked Gallery" option is selected.</p>
-    </div>
+        <p class="description">Set how many linked pages can be opened at the same time.</p>
+        <div class="option-group">
+            <label for="maxOpenTabs">Max open tabs per gallery:</label>
+            <input type="number" id="maxOpenTabs" min="1" max="10" value="5">
+            <p class="info-text">Max number of gallery pages opened in parallel tabs (1–10). Default: 5.</p>
+            <p class="info-text">This setting is only available when the "Extract Web-Linked Gallery" option is selected.</p>
+        </div>
 
-    <div class="option-group">
-        <label for="webLinkedGalleryDelay">Delay between tab openings (ms):</label>
-        <input type="number" id="webLinkedGalleryDelay" min="100" max="3000" value="500">
-        <p class="info-text">Controls the time delay between each tab opened during a Web-Linked Gallery extraction (100–3000 ms). Lower values speed up processing but may trigger site restrictions. Default: 500.</p>
-        <p class="info-text">This setting is only available when the "Extract Web-Linked Gallery" option is selected.</p>
-    </div>
+        <div class="option-group">
+            <label for="webLinkedGalleryDelay">Delay between tab openings (ms):</label>
+            <input type="number" id="webLinkedGalleryDelay" min="100" max="3000" value="500">
+            <p class="info-text">Controls the time delay between each tab opened during a Web-Linked Gallery extraction (100–3000 ms). Lower values speed up processing but may trigger site restrictions. Default: 500.</p>
+            <p class="info-text">This setting is only available when the "Extract Web-Linked Gallery" option is selected.</p>
+        </div>
+
+        <div class="option-group">
+            <label class="inline-checkbox" for="hybridModeEnabled">
+                <input type="checkbox" id="hybridModeEnabled">
+                <span>Enable Hybrid mode (detect image-wrapper pages)</span>
+            </label>
+            <p class="info-text">When enabled, the extension detects galleries where thumbnails link to HTML pages that wrap the real image (e.g., ImageTwist, imgbox). It bypasses URL similarity grouping and uses advanced DOM patterns to find the correct image, ignoring ads and download buttons.</p>
+        </div>
 
     </div>
 

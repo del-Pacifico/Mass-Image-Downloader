@@ -621,6 +621,7 @@
             let cntNotHtml = 0;
             let cntDecorative = 0;
             let cntAccepted = 0;
+            let cntImageLinks = 0;
 
             // 🔍 Scan all <a> elements containing <img> for gallery detection
             const anchors = Array.from(document.querySelectorAll("a[href]")).filter(a => a.querySelector("img"));
@@ -794,10 +795,18 @@
                             logDebug(3, `🐛 Stacktrace: ${err.stack}`);
                         }
                     } else {
-                        // Distinguish non-HTML vs decorative
+                        // Distinguish non-HTML vs decorative vs direct image link
                         if (!isHtml && resolvedHref) {
-                            cntNotHtml++;
-                            logDebug(3, `⛔ Skipped non-HTML link: ${resolvedHref}`);
+                            // Check if it's a direct image link (ends with allowed extension)
+                            const isDirectImage = allowedExts.some(ext => resolvedHref.toLowerCase().endsWith(`.${ext}`));
+                            // Increment counters and log accordingly
+                            if (isDirectImage) {
+                                cntImageLinks++;
+                                logDebug(3, `🖼️ Detected direct image link: ${resolvedHref}`);
+                            } else {
+                                cntNotHtml++;
+                                logDebug(3, `⛔ Skipped non-HTML link: ${resolvedHref}`);
+                            }
                         } else {
                             cntDecorative++;
                             logDebug(3, `⛔ Skipped non-visual/decorative <a><img>: ${resolvedHref || "?"}`);
@@ -830,6 +839,42 @@
                     logDebug(1, `⚠️ Cleanup error: ${validationError.message}`);
                     logDebug(2, `🐛 Stack trace: ${validationError.stack}`);
                 }
+            }
+
+            // 🧬 Hybrid Mode Detection: If direct image links dominate, skip grouping
+            if (hybridModeEnabled && cntImageLinks > cntAccepted) {
+                logDebug(1, `🧬 Hybrid mode activated: ${cntImageLinks} direct image links detected vs ${cntAccepted} HTML pages. Skipping similarity grouping.`);
+                showUserMessage(`MID: Hybrid mode active. Processing ${results.length} image-wrapper pages directly.`, "info");
+                
+                // Send all results directly to background without grouping
+                const urlsToSend = [...new Set(results.map(item => item.url).filter(Boolean))];
+                
+                // Defensive: Ensure we have valid URLs to send
+                if (urlsToSend.length === 0) {
+                    logDebug(1, "⛔ No valid URLs to send. Aborting.");
+                    return;
+                }
+
+                logDebug(1, `📤 Sending ${urlsToSend.length} ungrouped web-linked gallery URLs to background.`);
+                
+                // Send the URLs to the background script for processing
+                chrome.runtime.sendMessage({
+                    action: "processWebLinkedGallery",
+                    images: urlsToSend,
+                    source: triggerSource
+                }, (response) => {
+                    logDebug(2, "📤 Processing response from background script.");
+                    const err = chrome.runtime.lastError;
+                    if (err) {
+                        logDebug(1, `⚠️ MV3 ephemeral messaging error (expected): ${err.message}`);
+                    } else {
+                        logDebug(2, "✅ Web-linked gallery sent successfully.");
+                    }
+                    logDebug(2, "📤 END: Background handoff completed successfully.");
+                });
+                
+                logDebug(1, "🛑 Exiting early due to hybrid mode. No further grouping logic will be executed.");
+                return; // Exit early, bypassing all grouping logic
             }
 
             // ✅ Grouping candidates by path similarity using exhaustive pair comparison
