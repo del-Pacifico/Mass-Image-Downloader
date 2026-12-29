@@ -16,6 +16,7 @@
     let toastMinVisibleMsCache = 2000; // Default minimum visible time for toast (ms)
     const allowedExtensions = [];
     let minGroupSizeCache = 3; // Default minimum group size for gallery detection
+    let hybridModeEnabledCache = false; // ⚡ Hybrid mode for image-wrapper pages
 
     const triggerSource = window.__mdiWebLinkedTriggerSource || "popup";
     logDebug(1, `🧭 Trigger source: ${triggerSource}`);
@@ -24,7 +25,7 @@
     // and set the default values if not set
     // This is used to determine which image formats are allowed for gallery detection
     chrome.storage.sync.get(["debugLogLevel", "gallerySimilarityLevel", "showUserFeedbackMessages", "toastMinVisibleMs",
-    "allowJPG", "allowJPEG", "allowPNG", "allowWEBP", "allowAVIF", "allowBMP", "galleryMinGroupSize"
+    "allowJPG", "allowJPEG", "allowPNG", "allowWEBP", "allowAVIF", "allowBMP", "galleryMinGroupSize", "hybridModeEnabled"
     ], (data) => {
         debugLogLevelCache = parseInt(data.debugLogLevel ?? 1);
         const similarityThreshold = (data.gallerySimilarityLevel >= 30 && data.gallerySimilarityLevel <= 100)
@@ -50,8 +51,12 @@
             ? data.galleryMinGroupSize
             : 3;
 
+        // ⚡ Hybrid mode cache
+        hybridModeEnabledCache = data.hybridModeEnabled === true;
+
         // Log for traceability
-        logDebug(2, `🧰 Config → Min group size: ${minGroupSizeCache}`);    
+        logDebug(2, `🧰 Config → Min group size: ${minGroupSizeCache}`); 
+           
 
         if (allowJPG) allowedExtensions.push("jpg");
         if (allowJPEG) allowedExtensions.push("jpeg");
@@ -798,7 +803,7 @@
                         // Distinguish non-HTML vs decorative vs direct image link
                         if (!isHtml && resolvedHref) {
                             // Check if it's a direct image link (ends with allowed extension)
-                            const isDirectImage = allowedExts.some(ext => resolvedHref.toLowerCase().endsWith(`.${ext}`));
+                            const isDirectImage = allowedExtensions.some(ext => resolvedHref.toLowerCase().endsWith(`.${ext}`));
                             // Increment counters and log accordingly
                             if (isDirectImage) {
                                 cntImageLinks++;
@@ -842,7 +847,7 @@
             }
 
             // 🧬 Hybrid Mode Detection: If direct image links dominate, skip grouping
-            if (hybridModeEnabled && cntImageLinks > cntAccepted) {
+            if (hybridModeEnabledCache && cntImageLinks > cntAccepted) {
                 logDebug(1, `🧬 Hybrid mode activated: ${cntImageLinks} direct image links detected vs ${cntAccepted} HTML pages. Skipping similarity grouping.`);
                 showUserMessage(`MID: Hybrid mode active. Processing ${results.length} image-wrapper pages directly.`, "info");
                 
