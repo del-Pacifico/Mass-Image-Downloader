@@ -846,6 +846,16 @@ Controls how quickly pages are opened:
 - Increase delay if a website blocks or rate-limits you
 - Decrease delay only if the site is stable and responsive
 
+- 🆕 **Maximum images for smart grouping**
+  - **What it does:** Sets a threshold for the number of detected gallery candidates. If the number of candidates exceeds this limit, the extension skips the grouping phase entirely (*Fast Path*) to prevent performance issues and UI freezes on massive pages.
+  - **Default:** `300`
+  - **Range:** `50` to `5000`
+  - **💡 Recommendation:** 
+    - `100–200`: Low-end devices (2–4GB RAM)
+    - `300–500`: Mid-range devices (8GB RAM) *(Default)*
+    - `800–1000`: High-end devices (16GB+ RAM)
+  - **Note:** When the Fast Path is triggered, a toast notification will appear: *"MID: Many images detected (X). Grouping disabled for speed."* All valid candidates will be processed without similarity filtering.
+
 ### 📸 9.8 Bulk Image Download (Tabs)
 
 These settings apply to Bulk Image Download.

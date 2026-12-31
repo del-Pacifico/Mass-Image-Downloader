@@ -669,6 +669,11 @@ Options that only affect the **Extract Web-Linked Galleries** flow (thumbnails l
   Applies to: Web-linked galleries (tab mode).  
   **Notes:** A starting point of ~300–800 ms works well; increase if the site is sensitive.
 
+- 🆕 **Maximum images for smart grouping**
+  - Sets the candidate count threshold for the "Fast Path". If detected candidates exceed this number, the $O(N)$ linear grouping is skipped entirely to prevent CPU spikes and service worker timeouts on massive pages.
+  - Applies to: Web-linked galleries.
+  - **Notes:** Default is `300` (range `50`–`5000`). When triggered, a toast informs the user ("Grouping disabled for speed"), and all valid candidates are processed without similarity filtering.
+
 ### ⚙️ Performance Presets
 
 One-click profiles that auto-configure multiple options for your machine and target sites.

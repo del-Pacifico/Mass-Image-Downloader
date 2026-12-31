@@ -440,6 +440,7 @@ Before using these configurations, ensure that the gallery thumbnails link **dir
 Extract and download **only the best-quality images** from a gallery **immediately**, without opening additional tabs.
 
 This configuration prioritizes:
+
 - Accuracy over speed
 - Clean results
 - Minimal browser disruption
@@ -518,6 +519,7 @@ When you activate **Extract Gallery Images**:
 
 - Immediate mode is fast and efficient
 - Suitable for:
+
   - Well-structured galleries
   - Medium-sized image sets
   - Automated workflows
@@ -532,6 +534,7 @@ When you activate **Extract Gallery Images**:
 Extract images from direct-link galleries while **opening each target image in a background tab before downloading**, allowing for safer handling of uncertain or dynamic galleries.
 
 This configuration prioritizes:
+
 - Higher compatibility with complex sites
 - Safer extraction when images are modified at load time
 - Reduced risk of missing the true high-resolution asset
@@ -625,6 +628,7 @@ When you activate **Extract Gallery Images**:
 Extract images from **large direct-link galleries** while maintaining **browser stability**, avoiding tab storms, memory spikes, and incomplete downloads.
 
 This configuration prioritizes:
+
 - Controlled throughput
 - Predictable memory usage
 - Graceful progress on large datasets
@@ -924,13 +928,18 @@ When you activate **Extract Gallery Images**:
 
 This section covers configurations for **web-linked galleries**, where thumbnails link to **HTML detail pages** instead of directly to image files.
 
-In these scenarios:
+- **Max open tabs per gallery**
+  - Caps how many detail pages open concurrently to prevent tab storms.
+  - Recommended: `3` to `5`.
 
-- Thumbnails point to intermediate pages
-- The final image is discovered after navigation
-- Concurrency and fan-out must be controlled carefully
+- **Delay between tab openings (ms)**
+  - Adds spacing between opening new tabs to be kinder to the site and your CPU.
+  - Recommended: `300` to `800` ms.
 
-> These guides focus on **controlled navigation, correctness, and stability**.
+- 🆕 **Maximum images for smart grouping**
+  - **Purpose:** Prevents performance degradation on massive galleries by skipping the grouping phase when candidate count exceeds this threshold (Fast Path).
+  - **Recommended values:** `100–200` (low-end), `300–500` (mid-range/default), `800–1000` (high-end).
+  - **Behavior:** Triggers a toast notification ("Grouping disabled for speed") and processes all valid candidates without similarity filtering.
 
 ### 🔗 5.1 Extracting Images from HTML Detail Pages
 
