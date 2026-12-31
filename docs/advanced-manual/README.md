@@ -26,7 +26,7 @@
     - [📊 3.4 Global Rules vs Feature-Specific Rules](#-34-global-rules-vs-feature-specific-rules)
     - [🧠 3.5 Heuristics vs. Strict DOM Selectors (Multi-Factor Scoring)](#-35-heuristics-vs-strict-dom-selectors-multi-factor-scoring)
       - [⚖️ Design choice](#️-design-choice)
-    - [🧠 3.6 Algorithmic Complexity: O(N²) vs O(N) Grouping](#-36-algorithmic-complexity-on-vs-on-grouping)
+    - [🧠 3.6 Algorithmic Complexity: improved grouping](#-36-algorithmic-complexity-improved-grouping)
       - [👉 Design Response](#-design-response)
       - [🚀 Fast Path: Threshold-Based Optimization](#-fast-path-threshold-based-optimization)
       - [📊 Performance Impact](#-performance-impact)
@@ -336,7 +336,7 @@ The selection logic evaluates:
 
 > This `trade-off` favors `main gallery` content dynamically, preserving the extension's `global-scope philosophy` without requiring site-specific CSS selectors.
 
-### 🧠 3.6 Algorithmic Complexity: O(N²) vs O(N) Grouping
+### 🧠 3.6 Algorithmic Complexity: improved grouping
 
 Historically, the Web-linked Gallery grouping algorithm used **pairwise similarity comparison** with $O(N^2)$ complexity. For a gallery with 1,500 thumbnails, this meant:
 

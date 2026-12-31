@@ -16,6 +16,7 @@
     let toastMinVisibleMsCache = 2000; // Default minimum visible time for toast (ms)
     const allowedExtensions = [];
     let minGroupSizeCache = 3; // Default minimum group size for gallery detection
+    let hybridModeEnabledCache = false; // ⚡ Hybrid mode for image-wrapper pages
     let smartGroupingMaxImagesCache = 300; // Default max images for smart grouping (O(n²) vs O(n))
 
     const triggerSource = window.__mdiWebLinkedTriggerSource || "popup";
@@ -25,7 +26,7 @@
     // and set the default values if not set
     // This is used to determine which image formats are allowed for gallery detection
     chrome.storage.sync.get(["debugLogLevel", "gallerySimilarityLevel", "showUserFeedbackMessages", "toastMinVisibleMs",
-    "allowJPG", "allowJPEG", "allowPNG", "allowWEBP", "allowAVIF", "allowBMP", "galleryMinGroupSize", 
+    "allowJPG", "allowJPEG", "allowPNG", "allowWEBP", "allowAVIF", "allowBMP", "galleryMinGroupSize", "hybridModeEnabled",
     "gallerySmartGroupingMaxImages"
     ], (data) => {
         debugLogLevelCache = parseInt(data.debugLogLevel ?? 1);
@@ -52,7 +53,10 @@
             ? data.galleryMinGroupSize
             : 3;
 
-        // Log for traceability
+        // ⚡ Hybrid mode cache
+        hybridModeEnabledCache = data.hybridModeEnabled === true;
+
+        // Log for traceability           
         logDebug(2, `🧰 Config → Min group size: ${minGroupSizeCache}`);   
         
         // Validate and set the smart grouping max images threshold
@@ -630,6 +634,7 @@
             let cntNotHtml = 0;
             let cntDecorative = 0;
             let cntAccepted = 0;
+            let cntImageLinks = 0;
 
             // 🔍 Scan all <a> elements containing <img> for gallery detection
             const anchors = Array.from(document.querySelectorAll("a[href]")).filter(a => a.querySelector("img"));
@@ -803,10 +808,18 @@
                             logDebug(3, `🐛 Stacktrace: ${err.stack}`);
                         }
                     } else {
-                        // Distinguish non-HTML vs decorative
+                        // Distinguish non-HTML vs decorative vs direct image link
                         if (!isHtml && resolvedHref) {
-                            cntNotHtml++;
-                            logDebug(3, `⛔ Skipped non-HTML link: ${resolvedHref}`);
+                            // Check if it's a direct image link (ends with allowed extension)
+                            const isDirectImage = allowedExtensions.some(ext => resolvedHref.toLowerCase().endsWith(`.${ext}`));
+                            // Increment counters and log accordingly
+                            if (isDirectImage) {
+                                cntImageLinks++;
+                                logDebug(3, `🖼️ Detected direct image link: ${resolvedHref}`);
+                            } else {
+                                cntNotHtml++;
+                                logDebug(3, `⛔ Skipped non-HTML link: ${resolvedHref}`);
+                            }
                         } else {
                             cntDecorative++;
                             logDebug(3, `⛔ Skipped non-visual/decorative <a><img>: ${resolvedHref || "?"}`);
@@ -841,8 +854,96 @@
                 }
             }
 
-            // ✅ Grouping candidates by path similarity using linear prefix-based grouping (O(n))
-            logDebug(2, "🧠 BEGIN: Gallery grouping based on path similarity (Linear O(n))...");
+            // 🧬 Hybrid Mode Detection: If direct image links dominate, skip grouping
+            if (hybridModeEnabledCache && cntImageLinks > cntAccepted) {
+                logDebug(1, `🧬 Hybrid mode activated: ${cntImageLinks} direct image links detected vs ${cntAccepted} HTML pages. Skipping similarity grouping.`);
+                showUserMessage(`MID: Hybrid mode active. Processing ${results.length} image-wrapper pages directly.`, "info");
+                
+                // Send all results directly to background without grouping
+                const urlsToSend = [...new Set(results.map(item => item.url).filter(Boolean))];
+                
+                // Defensive: Ensure we have valid URLs to send
+                if (urlsToSend.length === 0) {
+                    logDebug(1, "⛔ No valid URLs to send. Aborting.");
+                    return;
+                }
+
+                logDebug(1, `📤 Sending ${urlsToSend.length} ungrouped web-linked gallery URLs to background.`);
+                
+                // Send the URLs to the background script for processing
+                chrome.runtime.sendMessage({
+                    action: "processWebLinkedGallery",
+                    images: urlsToSend,
+                    source: triggerSource
+                }, (response) => {
+                    logDebug(2, "📤 Processing response from background script.");
+                    const err = chrome.runtime.lastError;
+                    if (err) {
+                        logDebug(1, `⚠️ MV3 ephemeral messaging error (expected): ${err.message}`);
+                    } else {
+                        logDebug(2, "✅ Web-linked gallery sent successfully.");
+                    }
+                    logDebug(2, "📤 END: Background handoff completed successfully.");
+                });
+                
+                logDebug(1, "🛑 Exiting early due to hybrid mode. No further grouping logic will be executed.");
+                return; // Exit early, bypassing all grouping logic
+            }
+
+            // ✅ Grouping candidates by path similarity using exhaustive pair comparison
+            logDebug(2, "🧠 BEGIN: Gallery grouping based on path similarity...");
+
+            /**
+             * Builds similarity groups from candidate results.
+             * @param {Array<{url:string, thumb:string}>} candidates - Accepted gallery candidates.
+             * @param {number} similarityThreshold - Current threshold used for grouping.
+             * @returns {Array<Array<{url:string, thumb:string}>>} Candidate groups.
+             */
+            function buildGroups(candidates, similarityThreshold) {
+                const builtGroups = [];
+
+                for (let i = 0; i < candidates.length; i++) {
+                    const base = candidates[i];
+
+                    if (!base || typeof base.url !== "string" || base.url.length === 0) {
+                        logDebug(2, `⚠️ Skipped base at index ${i} due to invalid url.`);
+                        continue;
+                    }
+
+                    const group = [base];
+                    const seenUrls = new Set([base.url]);
+
+                    for (let j = 0; j < candidates.length; j++) {
+                        if (i === j) continue;
+
+                        const compare = candidates[j];
+                        if (!compare || typeof compare.url !== "string" || compare.url.length === 0) {
+                            logDebug(2, `⚠️ Skipped compare at index ${j} due to invalid url.`);
+                            continue;
+                        }
+
+                        const similarity = calculatePathSimilarity(base.url, compare.url, similarityThreshold);
+                        const sameStructure = isSameGalleryStructure(base.url, compare.url);
+                        const allowByStructure = sameStructure && similarity >= Math.max(45, similarityThreshold - 15);
+
+                        logDebug(
+                            3,
+                            `🔍 Similarity between:\n   Base: ${base.url}\n   Compare: ${compare.url}\n   → ${similarity.toFixed(1)}% | sameStructure=${sameStructure} | allowByStructure=${allowByStructure}`
+                        );
+
+                        if ((similarity >= similarityThreshold || allowByStructure) && !seenUrls.has(compare.url)) {
+                            group.push(compare);
+                            seenUrls.add(compare.url);
+                        }
+                    }
+
+                    if (group.length > 1) {
+                        builtGroups.push(group);
+                    }
+                }
+
+                return builtGroups;
+            }
 
             /**
              * Builds structural groups as a defensive fallback when similarity grouping is too strict.
