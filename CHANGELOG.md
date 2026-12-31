@@ -14,6 +14,8 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
   - Prevents dominant-group-of-noise defect on Pexels, Shutterstock, Unsplash, and Reddit
   - Closes discussion #90 with architectural decision: filter at admission rather than grouping phase
 - **Utils:** Sanitized illegal filesystem characters in `buildDownloadPath()` and added Content-Type fallback support for extensionless CDN URLs (#105, #121).
+- **Web-linked Gallery**: Resolved a `ReferenceError` where the `dominantGroup` variable was out of scope during the grouping phase evaluation.
+- **Options**: Fixed a parsing error (`"The specified value 'undefined' cannot be parsed"`) that occurred when loading the new numeric input for users upgrading from previous versions without the setting in their storage.
 
 ### Refactored
 
@@ -24,6 +26,26 @@ For **planned** releases and release-train sequencing, see [`docs/ROADMAP.md`](d
   - Removed dead code: `moveToNextTab()` and `isValidRelativeFolder()` (#106, #107).
   - Capped `closedTabs` Set at 500 entries for MV3 hygiene (#108).
   - Unified export style for `sanitizeFilenameComponent` (#109).
+
+#### Added
+
+- **Options**: New `Maximum images for smart grouping` setting (default: 300, range: 50-5000) to control the Fast Path threshold. Includes helpful recommendations for low/mid/high-end device specifications.
+- **UX**: New toast notification (`"MID: Many images detected (X). Grouping disabled for speed."`) to transparently inform users when the Fast Path is triggered.
+
+#### Performance
+
+- **Web-linked Gallery**: Replaced the $O(N^2)$ pairwise similarity grouping algorithm with a new $O(N)$ linear prefix-based grouping. This reduces grouping time from minutes to milliseconds for large galleries (Discussion #76).
+- **Web-linked Gallery**: Introduced a "Fast Path" that completely skips grouping when the number of detected candidates exceeds a configurable threshold, preventing UI freezes and service worker timeouts on massive pages.
+
+### Documentation
+
+- Updated `docs/user-manual/README.md`: added documentation for the new `Maximum images for smart grouping` setting (default: 300, range: 50-5000) under section 9.7 Web-Linked Galleries, including hardware recommendations and Fast Path behavior explanation.
+- Updated `docs/technical-manual/README.md`: added `Maximum images for smart grouping` to section 5.9 Web-Linked Gallery Options, documenting the O(N) linear grouping algorithm and Fast Path threshold behavior.
+- Updated `docs/configuration-guides/README.md`: added the new setting to section 5 Web-Linked Galleries with recommended values per hardware tier and Fast Path trade-off explanation.
+- Updated `docs/project-overview-extended.md`: added `Maximum images for smart grouping` to the Web-Linked Gallery Settings section, documenting the threshold and Fast Path behavior.
+- Updated `docs/advanced-manual/README.md`: added new section 3.6 documenting the architectural decision to replace O(N²) pairwise grouping with O(N) linear prefix grouping, the Fast Path design rationale, and the speed vs. accuracy trade-off.
+- Updated `docs/advanced-manual/README.md`: Added Section 3.6 "Algorithmic Complexity: O(N²) vs O(N) Grouping", documenting the architectural decision to replace pairwise similarity with linear prefix-based grouping, the Fast Path threshold design rationale, and the speed vs. accuracy trade-off for massive galleries (Discussion #76).
+- Updated `docs/user-manual/README.md`, `docs/technical-manual/README.md`, `docs/configuration-guides/README.md`, and `docs/project-overview-extended.md` to document the new `Maximum images for smart grouping` setting, its recommended hardware values (low/mid/high-end), and the expected Fast Path behavior.
 
 ---
 
